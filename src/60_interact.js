@@ -133,7 +133,7 @@ function hoverAt(p){const tip=$('#tip');let nh=null;
  if(TL.tool==='select'||TL.pick){const si=hitSystem(p);if(si!=null)nh={type:'system',id:si};else if(!TL.pick){const oi=hitObject(p);if(oi!=null)nh={type:'object',id:oi};}}
  const changed=JSON.stringify(nh)!==JSON.stringify(HOVER);HOVER=nh;
  if(nh){tip.innerHTML='';if(nh.type==='system'){const s=S.systems[nh.id];tip.append(h('b',null,s.name),h('br'),`${STAR[getD(s).stars[0].t].n}${getD(s).stars.length>1?' (+'+(getD(s).stars.length-1)+')':''}`,h('br'),`${regName(s._reg)} · ${S.sectors[s._sec].name}`,h('br'),`${s._np} planets · pop ${fmtPop(s._pop)}`,h('br'),h('span',{style:'color:'+(ownerColor(s)||'#8493b0')},ownerName(s._own)));}
-  else{const o=S.objects.find(q=>q.id===nh.id);tip.append(h('b',null,o.name),h('br'),OBJK[o.kind].label,o.owner&&factionById(o.owner)?h('div',{class:'mut'},'Controlled by '+factionById(o.owner).name):null);}
+  else{const o=S.objects.find(q=>q.id===nh.id);tip.append(h('b',null,o.name),h('br'),OBJK[o.kind].label,...(o.owner&&factionById(o.owner)?[h('div',{class:'mut'},'Controlled by '+factionById(o.owner).name)]:[]));}
   tip.style.display='block';const r=cvs.getBoundingClientRect();tip.style.left=Math.min(p[0]+16,r.width-tip.offsetWidth-8)+'px';tip.style.top=Math.min(p[1]+16,r.height-tip.offsetHeight-8)+'px';}else tip.style.display='none';
  if(changed||TL.tool==='brush'||TL.tool==='sector'||TL.tool==='region'||POLY_T.includes(TL.tool))draw();}
 
