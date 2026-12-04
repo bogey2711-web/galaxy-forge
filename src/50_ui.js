@@ -14,10 +14,10 @@ function fitView(){const rs=keyReserve(cvs.getContext('2d'),cssW,cssH),m=Math.mi
 function resize(){const r=cvs.parentElement.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2.5);cssW=r.width;cssH=r.height;cvs.width=Math.round(cssW*dpr);cvs.height=Math.round(cssH*dpr);draw();}
 
 /* ================= PANELS ================= */
-const TABS=[['galaxy','✦','Galaxy'],['regions','◎','Regions'],['names','Aa','Names'],['sectors','▦','Sectors'],['objects','☄','Objects'],['factions','⚑','Factions'],['fleets','⚔','Fleets'],['routes','⤳','Routes'],['display','◐','Display'],['export','⭳','Export']];
+const TABS=[['galaxy','✦','Galaxy'],['regions','◎','Regions'],['names','Aa','Names'],['sectors','▦','Sectors'],['objects','☄','Objects'],['factions','⚑','Factions'],['fleets','⚔','Fleets'],['net','🔑','Keys'],['routes','⤳','Routes'],['display','◐','Display'],['export','⭳','Export']];
 let TAB='galaxy';
 function buildRail(){const r=$('#rail');r.innerHTML='';TABS.forEach(([id,ic,lb])=>r.append(h('button',{class:id===TAB?'on':'',onclick:()=>{TAB=id;buildRail();renderPanel();}},h('span',{class:'ic'},ic),lb)));}
-function renderPanel(){const b=$('#pbody');b.innerHTML='';$('#ptitle').textContent=TABS.find(t=>t[0]===TAB)[2];const fn={galaxy:tabGalaxy,regions:tabRegions,names:tabNames,sectors:tabSectors,objects:tabObjects,factions:tabFactions,fleets:tabFleets,routes:tabRoutes,display:tabDisplay,export:tabExport}[TAB];b.append(...fn());
+function renderPanel(){const b=$('#pbody');b.innerHTML='';$('#ptitle').textContent=TABS.find(t=>t[0]===TAB)[2];const fn={galaxy:tabGalaxy,regions:tabRegions,names:tabNames,sectors:tabSectors,objects:tabObjects,factions:tabFactions,fleets:tabFleets,net:tabNet,routes:tabRoutes,display:tabDisplay,export:tabExport}[TAB];b.append(...fn());
  if(TAB==='factions'||TAB==='routes'||TAB==='fleets')syncToolbar();}
 function afterStructural(){recomputeOwnership();renderInspector();}
 function totals(){let np=0,nm=0,pop=0;S.systems.forEach(s=>{np+=s._np||0;nm+=s._nm||0;pop+=s._pop||0;});return{np,nm,pop};}

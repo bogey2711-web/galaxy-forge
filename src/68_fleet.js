@@ -1,13 +1,14 @@
 /* ================= MILITARY FLEETS ================= */
 const SHIP_TYPES=[['fighter','Fighter / interceptor wing'],['bomber','Bomber wing'],['corvette','Corvette'],['frigate','Frigate'],['destroyer','Destroyer'],['cruiser','Cruiser'],['battlecruiser','Battlecruiser'],['battleship','Battleship'],['dreadnought','Dreadnought'],['carrier','Carrier'],['transport','Troop transport'],['support','Support / supply ship'],['flagship','Flagship / titan']];
 const SHIP_CLS=['Light','Heavy','Strike','Escort','Assault','Guard','Command','Interdictor','Stealth','Siege'];
-const shipTypeName=k=>(SHIP_TYPES.find(t=>t[0]===k)||[0,k])[1];
+const shipTypes=()=>S&&S.shipTypes&&S.shipTypes.length?S.shipTypes:SHIP_TYPES;
+const shipTypeName=k=>(shipTypes().find(t=>t[0]===k)||[0,k])[1];
 const ORD=['First','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth','Ninth','Tenth','Eleventh','Twelfth'];
 const FL={edit:null};let FLV=[];
 const fleetShips=f=>f.ships.reduce((a,s)=>a+(s.named?1:Math.max(1,s.count|0)),0);
 function newFleet(fid){const fc=factionById(fid);if(!fc){toast('Create a faction first');return null;}S.fleets=S.fleets||[];const n=S.fleets.filter(f=>f.faction===fid).length;
  let sys=fc.cap!=null&&S.systems[fc.cap]?fc.cap:S.systems.findIndex(s=>s._own===fid);if(sys<0)sys=0;
- const f={id:S.nextId++,name:`${ORD[n%12]||'Another'} ${['Fleet','Strike Force','Battle Group','Task Force','Armada'][Math.floor(Math.random()*5)]}`,faction:fid,ships:[],status:'docked',dock:{sys,loc:'sys'},pos:null,route:null,patrol:null,showArea:true};S.fleets.push(f);return f;}
+ const f={id:netLocked()?fid*1e6+1+(S.fleets||[]).reduce((m,q)=>Math.floor(q.id/1e6)===fid?Math.max(m,q.id-fid*1e6):m,0):S.nextId++,name:`${ORD[n%12]||'Another'} ${['Fleet','Strike Force','Battle Group','Task Force','Armada'][Math.floor(Math.random()*5)]}`,faction:fid,ships:[],status:'docked',dock:{sys,loc:'sys'},pos:null,route:null,patrol:null,showArea:true};S.fleets.push(f);return f;}
 function fleetPath(f){const R=f.route;if(!R)return null;const key=R.mode+'|'+R.rid+'|'+R.from+'|'+R.to;if(f._pk===key&&f._path)return f._path;let p=null;
  if(R.mode==='trade'){const rt=S.routes.find(r=>r.id===R.rid);if(rt)p=routePath(rt);}else if(S.systems[R.from]&&S.systems[R.to])p=dijkstra(R.from,R.to,1,0,S.opt.routeHop||0);
  f._pk=key;f._path=p;return p;}
@@ -41,17 +42,21 @@ function tabFleets(){const list=h('div'),det=h('div');
  const refresh=()=>{buildList();buildDet();draw();saveSoon();};window.refreshFleetUI=()=>{buildList();buildDet();};
  const sn=i=>S.systems[i]?S.systems[i].name:'?';
  const buildList=()=>{list.innerHTML='';const fl=S.fleets||[];if(!fl.length)list.append(h('div',{class:'note'},'No fleets yet. Add one for the active faction.'));
-  S.factions.forEach(fc=>{const mine=fl.filter(f=>f.faction===fc.id);if(!mine.length)return;list.append(h('div',{class:'mut',style:'margin:8px 0 3px;display:flex;align-items:center;gap:6px'},h('span',{style:`width:10px;height:10px;border-radius:3px;background:${fc.color};display:inline-block`}),fc.name,h('span',{style:'flex:1'}),mine.reduce((a,f)=>a+fleetShips(f),0)+' ships'));
+  S.factions.forEach(fc=>{if(netLocked()&&fc.id!==netFid())return;const mine=fl.filter(f=>f.faction===fc.id);if(!mine.length)return;list.append(h('div',{class:'mut',style:'margin:8px 0 3px;display:flex;align-items:center;gap:6px'},h('span',{style:`width:10px;height:10px;border-radius:3px;background:${fc.color};display:inline-block`}),fc.name,h('span',{style:'flex:1'}),mine.reduce((a,f)=>a+fleetShips(f),0)+' ships'));
    mine.forEach(f=>list.append(h('div',{class:'item'+(FL.edit===f.id?' sel':''),onclick:()=>{FL.edit=f.id;select('fleet',f.id);}},h('span',null,({docked:'⚓',space:'✦',route:'➤'})[f.status]||''),h('span',{style:'flex:1;margin-left:6px'},f.name),h('span',{class:'meta'},fleetShips(f)+' ships'))));});};
- const typeSel=(obj,key)=>h('select',{onchange:e=>{obj[key]=e.target.value;refresh();}},SHIP_TYPES.map(([v,t])=>h('option',{value:v,selected:obj[key]===v},t)));
+ const typeSel=(obj,key)=>h('select',{onchange:e=>{obj[key]=e.target.value;refresh();}},shipTypes().map(([v,t])=>h('option',{value:v,selected:obj[key]===v},t)));
+ const clsCell=(s,f)=>{const fc=factionById(f.faction),cl=(fc&&fc.classes)||[];
+  if(netLocked())return h('select',{style:'width:96px',onchange:e=>{const c=cl.find(x=>x.name===e.target.value);s.cls=e.target.value;if(c)s.type=c.type;refresh();}},h('option',{value:''},'— class —'),cl.map(c=>h('option',{value:c.name,selected:s.cls===c.name},c.name)));
+  return h('input',{type:'text',value:s.cls||'',placeholder:'Class',list:'shipcls',style:'width:84px',oninput:e=>{s.cls=e.target.value;const c=cl.find(x=>x.name===s.cls);if(c)s.type=c.type;}});};
  const buildDet=()=>{det.innerHTML='';const f=cur();if(!f){det.append(h('div',{class:'note'},'Select a fleet (here or on the map) to edit it.'));return;}const fc=factionById(f.faction);
-  det.append(h('div',{class:'row'},h('input',{type:'text',value:f.name,oninput:e=>{f.name=e.target.value;buildList();draw();saveSoon();}}),btn('⌖',()=>{const P=fleetPos(f);flyTo(P.x,P.y,2.4);},'sm','Fly to fleet'),btn('✕',()=>{S.fleets=S.fleets.filter(q=>q!==f);FL.edit=null;if(SEL&&SEL.type==='fleet')SEL=null;refresh();},'sm dng','Delete fleet')),
-   h('label',{class:'ctl'},h('span',{class:'lbl'},'Faction'),h('select',{onchange:e=>{f.faction=+e.target.value;refresh();}},S.factions.map(q=>h('option',{value:q.id,selected:q.id===f.faction},q.name)))),
-   h('datalist',{id:'shipcls'},SHIP_CLS.map(c=>h('option',{value:c}))),
+  det.append(h('div',{class:'row'},h('input',{type:'text',value:f.name,oninput:e=>{f.name=e.target.value;buildList();draw();saveSoon();}}),btn('⌖',()=>{const P=fleetPos(f);flyTo(P.x,P.y,2.4);},'sm','Fly to fleet'),netLocked()?null:btn('✕',()=>{S.fleets=S.fleets.filter(q=>q!==f);FL.edit=null;if(SEL&&SEL.type==='fleet')SEL=null;refresh();},'sm dng','Delete fleet')),
+   netLocked()?null:h('label',{class:'ctl'},h('span',{class:'lbl'},'Faction'),h('select',{onchange:e=>{f.faction=+e.target.value;refresh();}},S.factions.map(q=>h('option',{value:q.id,selected:q.id===f.faction},q.name)))),
+   h('datalist',{id:'shipcls'},[...(((fc&&fc.classes)||[]).map(c=>c.name)),...SHIP_CLS].map(c=>h('option',{value:c}))),
    h('div',{class:'mut',style:'margin:10px 0 4px'},`Ships (${fleetShips(f)} total)`),
    ...f.ships.map((s,i)=>h('div',{class:'row',style:'gap:4px'},s.named?h('input',{type:'text',value:s.name||'',placeholder:'Ship name',style:'flex:1.3',oninput:e=>{s.name=e.target.value;buildList();}}):h('input',{type:'number',min:1,value:s.count||1,style:'width:58px',oninput:e=>{s.count=Math.max(1,+e.target.value||1);buildList();draw();}}),typeSel(s,'type'),
-    h('input',{type:'text',value:s.cls||'',placeholder:'Class',list:'shipcls',style:'width:84px',oninput:e=>{s.cls=e.target.value;}}),btn('✕',()=>{f.ships.splice(i,1);refresh();},'sm dng'))),
+    clsCell(s,f),btn('✕',()=>{f.ships.splice(i,1);refresh();},'sm dng'))),
    h('div',{class:'btns'},btn('+ Named ship',()=>{f.ships.push({named:true,name:'',type:'cruiser',cls:''});refresh();},'sm'),btn('+ Group of ships',()=>{f.ships.push({named:false,count:4,type:'frigate',cls:''});refresh();},'sm')));
+  if(netLocked()){const P=fleetPos(f);det.append(h('div',{class:'mut',style:'margin:12px 0 4px'},'Whereabouts'),h('div',{class:'note'},({docked:'Docked at '+sn(f.dock&&f.dock.sys),space:'Floating in space',route:'Travelling'})[f.status]+'. Fleet moves need the celestials’ approval — send a request from the Keys tab.'));return;}
   // status
   const st=h('select',{onchange:e=>{f.status=e.target.value;if(f.status==='space'&&!f.pos){const P=fleetPos(Object.assign({},f,{status:'docked'}));f.pos=[P.x+20,P.y+20];}if(f.status==='route'&&!f.route){f.route={mode:'trade',rid:S.routes[0]?S.routes[0].id:null,from:f.dock?f.dock.sys:0,to:0,t:0};}refresh();}},[['docked','Docked at a station or planet'],['space','Floating in empty space'],['route','Travelling along a route']].map(([v,t])=>h('option',{value:v,selected:f.status===v},t)));
   det.append(h('div',{class:'mut',style:'margin:12px 0 4px'},'Whereabouts'),st);
@@ -71,6 +76,6 @@ function tabFleets(){const list=h('div'),det=h('div');
    h('div',{class:'btns'},toolBtnF('patrol','Draw (lasso)',f),toolBtnF('patrolpoly','Draw (polygon)',f),f.patrol?btn('Clear',()=>{f.patrol=null;refresh();},'sm dng'):null),f.patrol?fCheck('Show area on the map',f,'showArea',draw):null);};
  const toolBtnF=(tool,label,f)=>h('button',{class:'btn sm tbtn '+(TL.tool===tool?'on':''),'data-tool':tool,onclick:()=>{FL.edit=f.id;setTool(tool);fleetBanner('Draw the area '+f.name+' patrols');}},label);
  buildList();buildDet();
- return[sec('Fleets',list,h('div',{class:'btns'},btn('+ New fleet',()=>{const f=newFleet(S.activeFaction);if(!f)return;FL.edit=f.id;SEL={type:'fleet',id:f.id};refresh();draw();},'pri')),h('div',{class:'note'},'Fleets belong to the active faction (pick it in the Factions tab). Toggle them under Display → Map layers.')),
+ return[sec('Fleets',list,h('div',{class:'btns'},btn('+ New fleet',()=>{const f=newFleet(netLocked()?netFid():S.activeFaction);if(!f)return;FL.edit=f.id;SEL={type:'fleet',id:f.id};refresh();draw();},'pri')),h('div',{class:'note'},'Fleets belong to the active faction (pick it in the Factions tab). Toggle them under Display → Map layers.')),
   sec('Selected fleet',det),
   sec('Display',fCheck('Show fleets',S.show,'fleets',draw),fCheck('Show patrol areas',S.show,'fleetAreas',draw),fCheck('Show fleet names',S.show,'fleetNames',draw))];}

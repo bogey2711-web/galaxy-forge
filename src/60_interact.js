@@ -88,10 +88,10 @@ cvs.addEventListener('pointermove',e=>{const p=evPos(e);PTS.set(e.pointerId,p);T
  if(DRAG&&e.buttons){const w=s2w(p[0],p[1]);
   if(DRAG.type==='pan'){V.x=DOWN.x0-(p[0]-DOWN.p[0])/V.k;V.y=DOWN.y0-(p[1]-DOWN.p[1])/V.k;cvs.style.cursor='grabbing';}
   else if(DRAG.type==='label'&&DOWN.moved>3){const L=DRAG.L,t=L.kind==='region'?S.regions[L.id]:L.kind==='unknown'?S.unknown:L.kind==='sector'?S.sectors[L.id]:factionById(L.id);if(t)t.labelPos=[w[0],w[1]];}
-  else if(DRAG.type==='fleet'&&DOWN.moved>3){const fl=S.fleets.find(q=>q.id===DRAG.id);if(fl&&fl.status==='space'){fl.pos=[w[0],w[1]];DRAG.moved=true;cvs.style.cursor='grabbing';}}
-  else if(DRAG.type==='sys'&&DOWN.moved>3){if(!DRAG.last){DRAG.last=s2w(DOWN.p[0],DOWN.p[1]);if(!(MSEL&&MSEL.systems.includes(DRAG.id)))select('system',DRAG.id);}
+  else if(DRAG.type==='fleet'&&DOWN.moved>3&&!netLocked()){const fl=S.fleets.find(q=>q.id===DRAG.id);if(fl&&fl.status==='space'){fl.pos=[w[0],w[1]];DRAG.moved=true;cvs.style.cursor='grabbing';}}
+  else if(DRAG.type==='sys'&&DOWN.moved>3&&!netLocked()){if(!DRAG.last){DRAG.last=s2w(DOWN.p[0],DOWN.p[1]);if(!(MSEL&&MSEL.systems.includes(DRAG.id)))select('system',DRAG.id);}
    const ids=MSEL&&MSEL.systems.includes(DRAG.id)?MSEL.systems:[DRAG.id],dx=w[0]-DRAG.last[0],dy=w[1]-DRAG.last[1];for(const i of ids){const s=S.systems[i];s.x+=dx;s.y+=dy;}DRAG.last=w;DRAG.moved=true;cvs.style.cursor='grabbing';}
-  else if(DRAG.type==='obj'&&DOWN.moved>3){const o=S.objects.find(q=>q.id===DRAG.id);if(o){o.x=w[0];o.y=w[1];select('object',o.id);}}
+  else if(DRAG.type==='obj'&&DOWN.moved>3&&!netLocked()){const o=S.objects.find(q=>q.id===DRAG.id);if(o){o.x=w[0];o.y=w[1];select('object',o.id);}}
   else if(DRAG.type==='marq'){TL.marq.b=p;}
   else if(DRAG.type==='paint'){strokeLine(DRAG.last[0],DRAG.last[1],w[0],w[1],TL.brush,TL.mode==='paint'?S.activeFaction:0);DRAG.last=w;scheduleTerr();}
   else if(DRAG.type==='lasso'){const l=TL.lasso[TL.lasso.length-1];if(Math.hypot(w[0]-l[0],w[1]-l[1])>3/V.k)TL.lasso.push(w);}
