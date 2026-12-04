@@ -145,6 +145,7 @@ function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,
   if(HOVER&&HOVER.type==='system'&&sysArr[HOVER.id]){const s=sysArr[HOVER.id];ring(X(s.x),Y(s.y),9,TL.pick?'#ffd36b':'rgba(255,255,255,.8)',1.4);}
   if(TL.pick&&SEL===null){}
   if(TL.tool==='brush'&&TL.cursor){const f=factionById(S.activeFaction);ring(TL.cursor[0],TL.cursor[1],TL.brush*k,TL.mode==='erase'?'#ff6b7a':(f?f.color:'#fff'),1.6);}
+  if(TL.marq){const m=TL.marq;c.fillStyle='rgba(94,224,255,.12)';c.strokeStyle='#5ee0ff';c.lineWidth=1.4;c.setLineDash([5,4]);c.fillRect(m.a[0],m.a[1],m.b[0]-m.a[0],m.b[1]-m.a[1]);c.strokeRect(m.a[0],m.a[1],m.b[0]-m.a[0],m.b[1]-m.a[1]);c.setLineDash([]);}
   if((LASSO_T.includes(TL.tool)&&TL.lasso.length>1)||(POLY_T.includes(TL.tool)&&TL.poly.length)){const isP=POLY_T.includes(TL.tool),pts=isP?TL.poly:TL.lasso;const f=factionById(S.activeFaction);c.strokeStyle=TL.mode==='erase'?'#ff6b7a':(f?f.color:'#fff');c.fillStyle=rgba(TL.mode==='erase'?'#ff6b7a':(f?f.color:'#ffffff'),.18);c.lineWidth=2;c.setLineDash([6,4]);c.beginPath();pts.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])));
    if(isP&&TL.cursor)c.lineTo(TL.cursor[0],TL.cursor[1]);c.fill();c.stroke();c.setLineDash([]);if(isP)pts.forEach(p=>{c.fillStyle='#fff';c.beginPath();c.arc(X(p[0]),Y(p[1]),3,0,TAU);c.fill();});}
   if((TL.tool==='sector'||TL.tool==='region')&&TL.cursor){const w=s2w(TL.cursor[0],TL.cursor[1]);const f=factionById(S.activeFaction);const colr=TL.mode==='erase'?'#ff6b7a':(f?f.color:'#fff');
