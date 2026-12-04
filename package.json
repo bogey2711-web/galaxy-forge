@@ -19,7 +19,7 @@
     "productName": "Galaxy Forge",
     "files": ["main.js", "index.html", "package.json"],
     "directories": { "buildResources": "build" },
-    "publish": [{ "provider": "github", "owner": "bogey2711-web", "repo": "galaxy-forge" }],
+    "publish": [{ "provider": "github", "owner": "bogey2711-web", "repo": "galaxy-forge", "releaseType": "release" }],
     "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.png" },
     "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true, "artifactName": "Galaxy-Forge-Setup-${version}.${ext}" }
   }

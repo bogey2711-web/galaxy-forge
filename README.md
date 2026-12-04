@@ -16,9 +16,8 @@ npm start        # run in Electron
 ```
 
 ## Ship an update
-1. Edit `src/*`, run `./build.sh`, commit and push.
-2. Tag a new version — the GitHub Action builds the installer and publishes it:
-```
-git tag v1.0.1 && git push origin v1.0.1
-```
-Installed copies pick the new release up automatically.
+1. Edit `src/*`, run `./build.sh`.
+2. Bump `"version"` in `package.json` (e.g. 1.0.1), commit and push to `main`.
+3. The GitHub Action builds the installer and publishes it as a Release (Actions tab → "Release"; you can also run it by hand).
+
+Installed copies find the new release automatically and offer to restart into it.
