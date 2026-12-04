@@ -40,6 +40,12 @@ class Coll{constructor(){this.m=new Map();}
  add(b){for(let gx=b[0]>>5;gx<=b[2]>>5;gx++)for(let gy=b[1]>>5;gy<=b[3]>>5;gy++){const key=gx+','+gy;let l=this.m.get(key);if(!l)this.m.set(key,l=[]);l.push(b);}}}
 function ownerColor(s){const f=s._own?factionById(s._own):null;return f?f.color:null;}
 
+function buildGlow(){const GS=720,sc=GS/FRAME,cv=document.createElement('canvas');cv.width=cv.height=GS;const g=cv.getContext('2d');g.globalCompositeOperation='lighter';
+ const rad=Math.max(38,Math.sqrt(D.area/Math.max(1,S.systems.length))*1.9)*(S.opt.glowSize||1)*sc;
+ const sprite=col=>{const s=document.createElement('canvas');s.width=s.height=64;const x=s.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,rgba(col,.2));gr.addColorStop(.45,rgba(col,.07));gr.addColorStop(1,rgba(col,0));x.fillStyle=gr;x.fillRect(0,0,64,64);return s;};
+ const warm=sprite('#ffc27a'),mid=sprite('#9fb4ff'),cool=sprite('#6a8cff');
+ for(const s of S.systems){const rho=Math.hypot(s.x,s.y)/samp(D.silh,Math.atan2(s.y,s.x));const sp=rho<.28?warm:rho<.62?mid:cool;g.drawImage(sp,(s.x+FRAME/2)*sc-rad,(s.y+FRAME/2)*sc-rad,rad*2,rad*2);}
+ D.glow=cv;}
 function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,opt.opt||{});const T=THEMES[O.theme]||THEMES.holo;const sh=Object.assign({},S.show,opt.show||{});
  const ex=!!opt.export,k=view.k,vx=view.x,vy=view.y,fam=`"${O.font}","Barlow Condensed",sans-serif`,ls=O.labelScale;
  const X=x=>(x-vx)*k+vw/2,Y=y=>(y-vy)*k+vh/2;
@@ -66,6 +72,8 @@ function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,
   if(sh.regionBorders){c.strokeStyle='rgba(255,255,255,.2)';c.lineWidth=1/k;for(let i=0;i<D.rb.length-1;i++){polyPath(D.rb[i]);c.stroke();}}
   polyPath(D.silh);c.strokeStyle=T.bodyEdge;c.lineWidth=1.6/k;c.stroke();
   });
+ /* --- density glow --- */
+ if(sh.glow&&O.glow>0&&S.systems.length){if(!D.glow)buildGlow();W(()=>{cutU();c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,O.glow);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(D.glow,-FRAME/2,-FRAME/2,FRAME,FRAME);});}
  /* --- nebula sprites --- */
  if(sh.objects)for(const o of S.objects){if(!(o.kind==='nebula'||o.kind==='reflection'||o.kind==='planetary'||o.kind==='dark'||o.kind==='remnant'))continue;const x=X(o.x),y=Y(o.y),rp=o.r*1.5*k;if(x+rp<0||y+rp<0||x-rp>vw||y-rp>vh)continue;c.drawImage(nebSprite(o),x-rp,y-rp,rp*2,rp*2);}
  /* --- sector tint / territories / borders --- */

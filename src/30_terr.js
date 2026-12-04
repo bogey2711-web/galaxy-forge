@@ -6,7 +6,7 @@ function buildBackdrop(){const r=mkRng(hashStr('bd|'+S.params.seed)),P=S.params;
   const ex=Math.cos(th)*rad,ey=Math.sin(th)*rad*Math.max(.7,P.elong);const x=ex*cr-ey*sr,y=ex*sr+ey*cr;
   const g=Math.floor(Math.pow(r(),1.3)*5);D.dust[g].p.push(x,y,r()<.8?1.3:2.1);}}
 function buildInside(){D.inside=new Uint8Array(GN*GN);for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const x=-FRAME/2+(i+.5)*CELL,y=-FRAME/2+(j+.5)*CELL;D.inside[j*GN+i]=(Math.hypot(x,y)<=samp(D.silh,Math.atan2(y,x))&&!inUnknown(x,y))?1:0;}}
-function rebuildDerived(){buildSilhouette();buildRegions();
+function rebuildDerived(){D.glow=null;buildSilhouette();buildRegions();
  S.systems.forEach(s=>{getD(s);sysStats(s);});ensureSectorGrid();assignSectors();rebuildSectorTerr();buildGraph();S.routes.forEach(r=>delete r._path);
  if(!D.grid)D.grid=new Uint8Array(GN*GN);buildInside();D.dirty=new Set(S.factions.map(f=>f.id));D.terr={};rebuildTerritory();recomputeOwnership();D.sprites=new Map();D.sh=null;buildBackdrop();D.cellReg=null;}
 function onRegionsChanged(){buildRegions();S.sectors.forEach(s=>s._reg=regionAt(s._cx,s._cy));S.systems.forEach(p=>p._reg=regionAt(p.x,p.y));}

@@ -14,8 +14,8 @@ function defaultState(){return{
  regions:DEFREG(),unknown:{enabled:true,name:'Unknown Regions',color:'#7a6ad8',start:150,span:62,inner:.7},
  systems:[],sectors:[],objects:[],routes:[],factions:[],activeFaction:0,nextId:1,
  show:{title:true,tagline:true,legend:true,scale:true,credit:true,stars:true,dust:true,grid:true,gridLabels:true,body:true,regionFill:true,regionBorders:true,regionLabels:true,unknown:true,
-  sectorView:false,sectorBorders:true,sectorFill:true,structures:true,sectorLabels:true,objects:true,objectNames:true,lanes:true,routes:true,routeNames:false,systems:true,systemNames:true,factions:true,factionNames:true,sectorTint:false,capitals:true,wormholeLinks:true},
- opt:{regionStyle:'color',shadeMax:.42,sectorFill:.14,drawIntoSelected:false,theme:'holo',font:'Barlow Condensed',labelScale:1,dotScale:1,dotMode:'star',regionOpacity:.5,sectorOpacity:1,terrOpacity:.26,terrBorder:2.2,gridCells:20,lyPerSquare:5000,roughReg:.09,laneLevel:2,sysLabels:'auto',sysLabelMin:0,routeCount:5,routeWind:.35,routeHop:10,controlShare:.5,clipGalaxy:true,claimReplace:false,claimSteal:false},
+  glow:true,sectorView:false,sectorBorders:true,sectorFill:true,structures:true,sectorLabels:true,objects:true,objectNames:true,lanes:true,routes:true,routeNames:false,systems:true,systemNames:true,factions:true,factionNames:true,sectorTint:false,capitals:true,wormholeLinks:true},
+ opt:{regionStyle:'color',glow:.6,glowSize:1,shadeMax:.42,sectorFill:.14,drawIntoSelected:false,theme:'holo',font:'Barlow Condensed',labelScale:1,dotScale:1,dotMode:'star',regionOpacity:.5,sectorOpacity:1,terrOpacity:.26,terrBorder:2.2,gridCells:20,lyPerSquare:5000,roughReg:.09,laneLevel:2,sysLabels:'auto',sysLabelMin:0,routeCount:5,routeWind:.35,routeHop:10,controlShare:.5,clipGalaxy:true,claimReplace:false,claimSteal:false},
  gridRLE:null};}
 
 /* ================= SILHOUETTE / DENSITY / REGIONS ================= */
