@@ -63,7 +63,13 @@ function recomputeOwnership(){const fm=new Map(S.factions.map(f=>[f.id,f]));S.fa
  S.sectors.forEach(s=>{s._cnt=new Map();});
  for(const s of S.systems){let o;if(s.ov!==undefined&&(s.ov===null||fm.has(s.ov)))o=s.ov||0;else{const k=gcell(s.x,s.y);o=k<0?0:D.grid[k];if(o&&!fm.has(o))o=0;}
   s._own=o;if(o){const f=fm.get(o);f._sys++;f._pop+=s._pop||0;}const sec=S.sectors[s._sec];if(sec)sec._cnt.set(o,(sec._cnt.get(o)||0)+1);}
- for(const sec of S.sectors){let bo=0,bc=0;sec._cnt.forEach((c,o)=>{if(o&&c>bc){bc=c;bo=o;}});const share=sec._n?bc/sec._n:0;sec._own=share>S.opt.controlShare?bo:0;sec._share=share;if(sec._own)fm.get(sec._own)._sec++;}}
+ for(const sec of S.sectors){let bo=0,bc=0;sec._cnt.forEach((c,o)=>{if(o&&c>bc){bc=c;bo=o;}});const share=sec._n?bc/sec._n:0;sec._own=share>S.opt.controlShare?bo:0;sec._share=share;if(sec._own)fm.get(sec._own)._sec++;}ensureCapitals();}
+function pickCapPlanet(s){const d=getD(s);let b=-1,bp=-1e9;d.planets.forEach((p,i)=>{const v=(p.pop||0)*10+(['terran','ocean','jungle','tundra'].includes(p.t)?3:0)-(['gas','icegiant','dwarf'].includes(p.t)?2:0)-(p.a||0)*.01;if(v>bp){bp=v;b=i;}});return b;}
+function ensureCapitals(){S.systems.forEach(s=>{s._fcap=0;});
+ for(const f of S.factions){const okSys=f.cap!=null&&S.systems[f.cap]&&(f.capManual||S.systems[f.cap]._own===f.id);
+  if(!okSys){let best=-1,bi=-1e9;S.systems.forEach((s,i)=>{if(s._own!==f.id)return;const v=s._imp+(s._pop>0?5:0)-(s._reg<0?9:0);if(v>bi){bi=v;best=i;}});f.cap=best>=0?best:null;f.capP=best>=0?pickCapPlanet(S.systems[best]):-1;f.capManual=false;}
+  else{const n=getD(S.systems[f.cap]).planets.length;if(f.capP==null||f.capP>=n||(f.capP<0&&n))f.capP=pickCapPlanet(S.systems[f.cap]);}
+  if(f.cap!=null&&S.systems[f.cap])S.systems[f.cap]._fcap=f.id;}}
 const factionById=id=>S.factions.find(f=>f.id===id);
 function addFaction(name,color){const used=new Set(S.factions.map(f=>f.id));let id=1;while(used.has(id))id++;if(id>254)return null;const n=S.factions.length;
  const f={id,name:name||factionName(S.params.nameStyle,mkRng(Math.floor(Math.random()*4e9))),color:color||hslHex((n*137.5+20)%360,62,56),visible:true};S.factions.push(f);S.activeFaction=f.id;return f;}
