@@ -22,6 +22,8 @@ function renderInspector(){const el=$('#inspector');if(S&&MSEL&&!SEL){renderBulk
    h('label',{class:'ctl'},h('span',{class:'lbl'},'Type'),h('select',{onchange:e=>{o.kind=e.target.value;o.color=OBJK[o.kind].cols[0];D.sprites.delete(o.id);renderInspector();draw();saveSoon();}},Object.entries(OBJK).map(([k,v])=>h('option',{value:k,selected:k===o.kind},v.label)))),
    h('div',{class:'row'},h('span',{class:'mut'},'Colour'),h('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#888888',oninput:e=>{o.color=e.target.value;D.sprites.delete(o.id);draw();}})),
    fSlider('Size',o,'r',6,200,1,()=>{D.sprites.delete(o.id);draw();}),kv('Grid',gridCode(o.x,o.y),'Region',regName(regionAt(o.x,o.y))),h('div',{class:'note'},'Drag it on the map to move it.'),
+   (()=>{let both=true;const sel=h('select',{onchange:e=>{setObjOwner(o,+e.target.value||0,both);}},h('option',{value:0,selected:!o.owner},'Unclaimed'),S.factions.map(fc=>h('option',{value:fc.id,selected:o.owner===fc.id},fc.name)));
+    return h('div',null,h('label',{class:'ctl'},h('span',{class:'lbl'},'Controlled by'),sel),o.kind==='wormhole'&&o.link?h('label',{class:'chk'},h('input',{type:'checkbox',checked:true,onchange:e=>{both=e.target.checked;}}),'Apply to the linked end too'):null);})(),
    h('div',{class:'btns'},btn('Delete',()=>delObject(o.id),'sm dng')));}
  else if(SEL.type==='route'){const r=S.routes.find(q=>q.id===SEL.id);if(!r){el.style.display='none';return;}
   el.append(head('Route '+r.num),h('input',{type:'text',value:r.name,style:'font-size:15px;font-weight:600',oninput:e=>{r.name=e.target.value;draw();saveSoon();}}),
@@ -93,6 +95,7 @@ cvs.addEventListener('pointermove',e=>{const p=evPos(e);PTS.set(e.pointerId,p);T
   else if(DRAG.type==='lasso'){const l=TL.lasso[TL.lasso.length-1];if(Math.hypot(w[0]-l[0],w[1]-l[1])>3/V.k)TL.lasso.push(w);}
   draw();return;}
  if(!e.buttons)hoverAt(p);else draw();});
+function setObjOwner(o,id,both){const set=q=>{if(id)q.owner=id;else delete q.owner;};set(o);if(both&&o.kind==='wormhole'&&o.link){const q=S.objects.find(x=>x.id===o.link);if(q)set(q);}recomputeOwnership();if(window.onTerritoryChanged)window.onTerritoryChanged();renderInspector();draw();saveSoon();}
 function finishSysMove(d){const ids=MSEL&&MSEL.systems.includes(d.id)?MSEL.systems:[d.id];
  for(const i of ids){const s=S.systems[i];s.x=+s.x.toFixed(1);s.y=+s.y.toFixed(1);s._reg=regionAt(s.x,s.y);}
  D.sh=null;D.glow=null;assignSectors();buildGraph();S.routes.forEach(r=>delete r._path);recomputeOwnership();
@@ -126,7 +129,7 @@ function hoverAt(p){const tip=$('#tip');let nh=null;
  if(TL.tool==='select'||TL.pick){const si=hitSystem(p);if(si!=null)nh={type:'system',id:si};else if(!TL.pick){const oi=hitObject(p);if(oi!=null)nh={type:'object',id:oi};}}
  const changed=JSON.stringify(nh)!==JSON.stringify(HOVER);HOVER=nh;
  if(nh){tip.innerHTML='';if(nh.type==='system'){const s=S.systems[nh.id];tip.append(h('b',null,s.name),h('br'),`${STAR[getD(s).stars[0].t].n}${getD(s).stars.length>1?' (+'+(getD(s).stars.length-1)+')':''}`,h('br'),`${regName(s._reg)} · ${S.sectors[s._sec].name}`,h('br'),`${s._np} planets · pop ${fmtPop(s._pop)}`,h('br'),h('span',{style:'color:'+(ownerColor(s)||'#8493b0')},ownerName(s._own)));}
-  else{const o=S.objects.find(q=>q.id===nh.id);tip.append(h('b',null,o.name),h('br'),OBJK[o.kind].label);}
+  else{const o=S.objects.find(q=>q.id===nh.id);tip.append(h('b',null,o.name),h('br'),OBJK[o.kind].label,o.owner&&factionById(o.owner)?h('div',{class:'mut'},'Controlled by '+factionById(o.owner).name):null);}
   tip.style.display='block';const r=cvs.getBoundingClientRect();tip.style.left=Math.min(p[0]+16,r.width-tip.offsetWidth-8)+'px';tip.style.top=Math.min(p[1]+16,r.height-tip.offsetHeight-8)+'px';}else tip.style.display='none';
  if(changed||TL.tool==='brush'||TL.tool==='sector'||TL.tool==='region'||POLY_T.includes(TL.tool))draw();}
 

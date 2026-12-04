@@ -59,7 +59,7 @@ let terrTimer=null;
 function scheduleTerr(immediate){clearTimeout(terrTimer);const run=()=>{rebuildTerritory();recomputeOwnership();if(typeof onTerritoryChanged==='function')onTerritoryChanged();draw();};if(immediate)run();else terrTimer=setTimeout(run,70);}
 
 /* ---- ownership of systems & sectors ---- */
-function recomputeOwnership(){const fm=new Map(S.factions.map(f=>[f.id,f]));S.factions.forEach(f=>{f._sys=0;f._sec=0;f._pop=0;});
+function recomputeOwnership(){const fm=new Map(S.factions.map(f=>[f.id,f]));S.factions.forEach(f=>{f._sys=0;f._sec=0;f._pop=0;f._obj=0;});S.objects.forEach(o=>{if(o.owner&&!fm.has(o.owner))delete o.owner;if(o.owner)fm.get(o.owner)._obj++;});
  S.sectors.forEach(s=>{s._cnt=new Map();});
  for(const s of S.systems){let o;if(s.ov!==undefined&&(s.ov===null||fm.has(s.ov)))o=s.ov||0;else{const k=gcell(s.x,s.y);o=k<0?0:D.grid[k];if(o&&!fm.has(o))o=0;}
   s._own=o;if(o){const f=fm.get(o);f._sys++;f._pop+=s._pop||0;}const sec=S.sectors[s._sec];if(sec)sec._cnt.set(o,(sec._cnt.get(o)||0)+1);}
@@ -73,7 +73,7 @@ function ensureCapitals(){S.systems.forEach(s=>{s._fcap=0;});
 const factionById=id=>S.factions.find(f=>f.id===id);
 function addFaction(name,color){const used=new Set(S.factions.map(f=>f.id));let id=1;while(used.has(id))id++;if(id>254)return null;const n=S.factions.length;
  const f={id,name:name||factionName(S.params.nameStyle,mkRng(Math.floor(Math.random()*4e9))),color:color||hslHex((n*137.5+20)%360,62,56),visible:true};S.factions.push(f);S.activeFaction=f.id;return f;}
-function removeFaction(id){pushHist();for(let k=0;k<D.grid.length;k++)if(D.grid[k]===id)D.grid[k]=0;S.factions=S.factions.filter(f=>f.id!==id);S.systems.forEach(s=>{if(s.ov===id)delete s.ov;});delete D.terr[id];
+function removeFaction(id){pushHist();for(let k=0;k<D.grid.length;k++)if(D.grid[k]===id)D.grid[k]=0;S.factions=S.factions.filter(f=>f.id!==id);S.systems.forEach(s=>{if(s.ov===id)delete s.ov;});S.objects.forEach(o=>{if(o.owner===id)delete o.owner;});delete D.terr[id];
  if(S.activeFaction===id)S.activeFaction=S.factions.length?S.factions[0].id:0;recomputeOwnership();}
 function clearTerritories(){pushHist();D.grid.fill(0);D.terr={};D.dirty.clear();S.systems.forEach(s=>{delete s.ov;});recomputeOwnership();}
 

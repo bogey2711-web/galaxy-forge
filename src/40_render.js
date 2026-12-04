@@ -65,6 +65,7 @@ function drawMapKey(c,vw,vh,k,ls,fam,T,sh,O,ex,ty,dry){
   const neb=['nebula','reflection','planetary','dark','remnant'].find(q=>kinds.has(q));
   if(neb)sym.push([(x,y)=>{const g=c.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,'rgba(255,110,170,.9)');g.addColorStop(1,'rgba(255,110,170,0)');c.fillStyle=g;c.fillRect(x-9,y-9,18,18);},'Nebula / remnant']);
   [['blackhole','#ffa24a',10,'Black hole'],['smbh','#ffb060',10,'Supermassive black hole'],['pulsar','#7fe6ff',8,'Pulsar / neutron star'],['cluster','#bcd4ff',20,'Star cluster'],['globular','#ffe0a8',16,'Globular cluster'],['wormhole','#b48cff',9,'Wormhole'],['anomaly','#ff7ad9',14,'Spatial anomaly'],['megastructure','#ffd36b',11,'Megastructure'],['graveyard','#9aa7b8',14,'Ship graveyard']].forEach(([kd,cl,r,l])=>{if(kinds.has(kd))sym.push([ic(kd,cl,r),l]);});}
+ if(sh.objects&&sh.factions&&S.objects.some(o=>o.owner&&factionById(o.owner)))sym.push([(x,y)=>{c.strokeStyle='#9fe0b0';c.lineWidth=2;c.setLineDash([4,2.5]);c.beginPath();c.arc(x,y,7,0,TAU);c.stroke();c.setLineDash([]);c.fillStyle='#9fe0b0';c.beginPath();c.arc(x+5,y-5,2.6,0,TAU);c.fill();},'Faction-owned object (faction colour)']);
  if(sym.length){H('Symbols');sym.forEach(([d,l])=>R(d,l));}
  if(!rows.length)return;
  c.font=`500 ${fs}px ${fam}`;let w=0;for(const r of rows)w=Math.max(w,c.measureText(r.label||'').width+40,r.h?c.measureText(r.h).width+26:0);w=Math.max(w,120);if(dry)return w+16;
@@ -132,7 +133,7 @@ function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,
   if(rt.showNum||sh.routeNames){const mid=sy[path[Math.floor(path.length/2)]];routeMarks.push({rt,x:X(mid.x),y:Y(mid.y)});}}
  /* --- object icons --- */
  if(sh.objects)for(const o of S.objects){if(['nebula','reflection','planetary','dark','remnant'].includes(o.kind)){if(!ex&&inView(X(o.x),Y(o.y),50))HITL.obj.push({id:o.id,x:X(o.x),y:Y(o.y),r:Math.max(10,o.r*k*.7)});continue;}
-  const x=X(o.x),y=Y(o.y);if(!inView(x,y,60))continue;drawObjIcon(c,o,x,y,k,T);if(!ex)HITL.obj.push({id:o.id,x,y,r:Math.max(10,o.r*k*.7)});}
+  const x=X(o.x),y=Y(o.y);if(!inView(x,y,60))continue;drawObjIcon(c,o,x,y,k,T);{const of=o.owner?factionById(o.owner):null;if(of&&of.visible!==false){const rr=Math.max(11,Math.min(o.r*k*.7,34))+4;c.save();c.strokeStyle=of.color;c.lineWidth=2.2;c.setLineDash([5,3]);c.beginPath();c.arc(x,y,rr,0,TAU);c.stroke();c.setLineDash([]);c.fillStyle=of.color;c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=1;c.beginPath();c.arc(x+rr*.72,y-rr*.72,3.4,0,TAU);c.fill();c.stroke();c.restore();}}if(!ex)HITL.obj.push({id:o.id,x,y,r:Math.max(10,o.r*k*.7)});}
  /* --- systems --- */
  const vis=[];const dm=O.dotMode,sysArr=S.systems;
  if(sh.systems){const base=(.8+.2*Math.min(k,2.5))*O.dotScale;
@@ -169,7 +170,7 @@ function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,
    c.globalAlpha=.62;txt(t,x-w/2,y,T.sector,T.outline,Math.max(2,fs*.16));c.globalAlpha=1;forceBox(x-w/2,y-fs,x+w/2,y+3);if(!ex)HITL.lab.push({kind:'sector',id:i,x0:x-w/2,y0:y-fs,x1:x+w/2,y1:y+3,cx:x,cy:y});});spacing(0);}
  // object names
  if(sh.objects&&sh.objectNames){const fs=clamp(7+k*2.6,7.5,12.5)*ls;c.font=`italic 500 ${fs}px ${fam}`;for(const o of S.objects){const x=X(o.x),y=Y(o.y);if(!inView(x,y,80))continue;const off=Math.max(6,Math.min(o.r*k*.55,22))+3;const w=c.measureText(o.name).width;const b=[x+off,y-fs*.2,x+off+w,y+fs*.9];if(col.hit([b[0]|0,b[1]|0,b[2]|0,b[3]|0]))continue;
-   const tint=o.kind==='dark'?'#9fb0cf':mixHex(o.color,'#ffffff',.45);txt(o.name,x+off,y+fs*.45,O.theme==='atlas'?'#3a2a14':tint,T.outline,2.4);col.add([b[0]|0,b[1]|0,b[2]|0,b[3]|0]);}}
+   const ofc=o.owner?factionById(o.owner):null;const tint=ofc?mixHex(ofc.color,'#ffffff',.3):o.kind==='dark'?'#9fb0cf':mixHex(o.color,'#ffffff',.45);txt(o.name,x+off,y+fs*.45,O.theme==='atlas'?'#3a2a14':tint,T.outline,2.4);col.add([b[0]|0,b[1]|0,b[2]|0,b[3]|0]);}}
  // route names
  if(sh.routes&&sh.routeNames){const fs=10.5*ls;c.font=`600 ${fs}px ${fam}`;for(const m of routeMarks){const w=c.measureText(m.rt.name).width;txt(m.rt.name,m.x+12,m.y+4,'#fff',T.outline,2.6);forceBox(m.x+12,m.y-fs,m.x+12+w,m.y+6);}}
  // system names
