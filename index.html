@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Galaxy Forge — Procedural Political Galaxy Map Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Cinzel:wght@500;700&family=Exo+2:wght@400;600;700&family=Orbitron:wght@500;700&family=Rajdhani:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#090d15;--panel:#0f1624;--panel2:#151e30;--line:#243049;--txt:#dfe7f5;--mut:#8493b0;--acc:#4cc2ff;--acc2:#ff7ab6;--ok:#6be3a0;--danger:#ff6b7a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#app{display:grid;grid-template-columns:62px 340px 1fr;height:100vh;height:100dvh}
+#rail{background:#0b111c;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:stretch;padding:6px 0;overflow-y:auto}
+#rail button{background:none;border:0;color:var(--mut);padding:9px 2px 7px;cursor:pointer;font-size:10px;letter-spacing:.03em;display:flex;flex-direction:column;align-items:center;gap:3px;border-left:3px solid transparent}
+#rail button .ic{font-size:19px;line-height:1}
+#rail button:hover{color:var(--txt)}
+#rail button.on{color:var(--acc);background:#111b2c;border-left-color:var(--acc)}
+#panel{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;min-width:0}
+#panel h2{margin:0;padding:14px 16px 6px;font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:#fff;position:sticky;top:0;background:var(--panel);z-index:3}
+#panel .body{padding:2px 14px 40px}
+.sec{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.sec>h3{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--mut);font-weight:600}
+.ctl{display:block;margin:7px 0}
+.ctl .lbl{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-bottom:2px}
+.ctl .val{color:var(--txt);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);margin:2px 0;height:18px}
+input[type=text],input[type=number],select,textarea{width:100%;background:#0a101b;border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:6px 8px;font:inherit}
+input[type=text]:focus,select:focus,textarea:focus,input[type=number]:focus{outline:1px solid var(--acc);border-color:var(--acc)}
+input[type=color]{width:30px;height:26px;padding:0;border:1px solid var(--line);border-radius:5px;background:none;cursor:pointer;flex:none}
+.chk{display:flex;align-items:center;gap:7px;margin:5px 0;cursor:pointer;color:var(--txt)}
+.chk input{accent-color:var(--acc)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+.btn{background:#1a2640;border:1px solid #2c3b5c;color:var(--txt);border-radius:7px;padding:7px 11px;cursor:pointer;font:inherit;transition:.12s}
+.btn:hover{background:#223256;border-color:#3d5282}
+.btn.pri{background:linear-gradient(180deg,#2b8fd0,#1f6fa8);border-color:#4cc2ff;color:#fff;font-weight:600}
+.btn.pri:hover{filter:brightness(1.12)}
+.btn.sm{padding:3px 8px;font-size:12px}
+.btn.dng:hover{background:#4a1e2a;border-color:var(--danger)}
+.btn.on{background:#1d4b6e;border-color:var(--acc);color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.row{display:flex;gap:6px;align-items:center;margin:5px 0}
+.row>input[type=text]{flex:1;min-width:0}
+.item{display:flex;gap:6px;align-items:center;padding:5px 6px;border:1px solid transparent;border-radius:7px;margin:2px 0}
+.item:hover{background:#121b2d}
+.item.sel{background:#14243b;border-color:#2b5a85}
+.item input[type=text]{background:transparent;border-color:transparent;padding:4px 5px}
+.item input[type=text]:hover{border-color:var(--line)}
+.item input[type=text]:focus{background:#0a101b}
+.item .meta{color:var(--mut);font-size:11px;white-space:nowrap}
+.item.f{flex-wrap:wrap}.item.f .meta{flex-basis:100%;padding-left:24px;margin-top:-3px}
+#smSide .row input[type=text]{min-width:70px}
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;border-radius:10px;background:#000;border:1px solid #fff;color:#fff;font-size:11px;font-weight:700;flex:none}
+.sw{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(255,255,255,.4)}
+.mut{color:var(--mut)}
+.note{color:var(--mut);font-size:11.5px;margin:6px 0}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.stat div{background:#0a101b;border:1px solid var(--line);border-radius:7px;padding:6px 8px}
+.stat b{display:block;font-size:15px;color:#fff}
+.stat span{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+#stage{position:relative;min-width:0;overflow:hidden;background:#000}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#map.pick,#map.paint{cursor:crosshair}
+#toolbar{position:absolute;left:0;right:0;margin:0 auto;width:max-content;bottom:14px;display:flex;gap:4px;align-items:center;background:rgba(10,16,28,.88);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;padding:5px 7px;max-width:calc(100% - 20px);flex-wrap:wrap;justify-content:center;z-index:5}
+#toolbar .sep{width:1px;height:22px;background:var(--line);margin:0 3px}
+#toolbar .tb{background:none;border:1px solid transparent;color:var(--txt);border-radius:8px;padding:5px 8px;cursor:pointer;font:inherit;font-size:12px;white-space:nowrap}
+#toolbar .tb:hover{background:#1a2640}
+#toolbar .tb.on{background:#1d4b6e;border-color:var(--acc)}
+#toolbar input[type=range]{width:80px}
+#search{width:140px!important;padding:4px 8px!important}
+#sugg{position:absolute;bottom:52px;left:0;background:#0f1624;border:1px solid var(--line);border-radius:8px;max-height:220px;overflow:auto;min-width:200px;display:none}
+#sugg div{padding:5px 10px;cursor:pointer}
+#sugg div:hover{background:#1a2640}
+#inspector{position:absolute;top:12px;right:12px;width:290px;max-height:calc(100% - 90px);overflow:auto;background:rgba(12,18,31,.93);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:5;display:none}
+#inspector h4{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--acc);display:flex;justify-content:space-between;align-items:center}
+#inspector .kv{display:grid;grid-template-columns:88px 1fr;gap:3px 8px;font-size:12px;margin:8px 0}
+#inspector .kv span:nth-child(odd){color:var(--mut)}
+#tip{position:absolute;pointer-events:none;background:rgba(8,12,22,.95);border:1px solid #33466b;border-radius:8px;padding:6px 9px;font-size:12px;z-index:6;display:none;max-width:260px}
+#tip b{color:#fff}
+#banner{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#1d4b6e;border:1px solid var(--acc);border-radius:20px;padding:6px 16px;z-index:7;display:none}
+#toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:#14243b;border:1px solid var(--acc);padding:8px 16px;border-radius:10px;z-index:50;display:none;max-width:80vw}
+#modal{position:fixed;inset:0;background:rgba(2,4,8,.8);z-index:30;display:none;align-items:center;justify-content:center;padding:18px}
+#modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(1180px,100%);height:min(760px,100%);display:flex;flex-direction:column;overflow:hidden}
+#modal .head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+#modal .head input{font-size:18px;font-weight:600;max-width:320px}
+#modal .mbody{flex:1;display:grid;grid-template-columns:1fr 340px;min-height:0}
+#smCanvasWrap{position:relative;min-width:0;background:#02040a}
+#smCanvas{position:absolute;inset:0;width:100%;height:100%}
+#smSide{overflow:auto;border-left:1px solid var(--line);padding:10px 12px 30px}
+#smSide .grp{border:1px solid var(--line);border-radius:9px;padding:6px 8px;margin:6px 0;background:#0c1322}
+#smSide .grp.sel{border-color:var(--acc)}
+#smSide .row select{width:auto;flex:1}
+#smSide input[type=number]{width:70px}
+#lightbox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.88);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px}
+#lightbox img{max-width:94vw;max-height:80vh;border:1px solid #444;background:repeating-conic-gradient(#222 0 25%,#333 0 50%) 0 0/20px 20px}
+@media(max-width:860px){
+ #app{grid-template-columns:48px 1fr;grid-template-rows:55vh 45vh}
+ #rail{grid-row:1/3}
+ #stage{grid-column:2;grid-row:1}
+ #panel{grid-column:2;grid-row:2;border-top:1px solid var(--line)}
+ #inspector{width:220px;font-size:11px}
+ #modal .mbody{grid-template-columns:1fr;grid-template-rows:55% 45%}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav id="rail"></nav>
+  <aside id="panel"><h2 id="ptitle"></h2><div class="body" id="pbody"></div></aside>
+  <main id="stage">
+    <canvas id="map"></canvas>
+    <div id="banner"></div>
+    <div id="inspector"></div>
+    <div id="tip"></div>
+    <div id="toolbar"></div>
+  </main>
+</div>
+<div id="modal"><div class="box">
+  <div class="head"><input type="text" id="smName"><span class="mut" id="smSub"></span><span style="flex:1"></span>
+    <button class="btn sm" id="smPng">Save system image</button><button class="btn sm" id="smClose">Close ✕</button></div>
+  <div class="mbody"><div id="smCanvasWrap"><canvas id="smCanvas"></canvas></div><div id="smSide"></div></div>
+</div></div>
+<div id="lightbox"><img id="lbImg" alt="export"><div class="mut" id="lbMsg"></div><button class="btn" id="lbClose">Close</button></div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* ================= UTILITIES ================= */
+const TAU=Math.PI*2, RAD=Math.PI/180;
+const $=(s,r=document)=>r.querySelector(s);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+function hashStr(s){s=String(s);let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19;}h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return(h^=h>>>16)>>>0;}
+function mkRng(seed){let a=seed>>>0;const f=function(){a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};
+ f.int=(lo,hi)=>lo+Math.floor(f()*(hi-lo+1));f.range=(a,b)=>a+(b-a)*f();f.pick=arr=>arr[Math.floor(f()*arr.length)];f.chance=p=>f()<p;
+ f.gauss=()=>{let u=0,v=0;while(!u)u=f();while(!v)v=f();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v);};
+ return f;}
+const ROMAN=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX'];
+const roman=n=>ROMAN[n]||String(n);
+const capw=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function hex2rgb(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h,16);return[(n>>16)&255,(n>>8)&255,n&255];}
+function rgba(hex,a){const[r,g,b]=hex2rgb(hex);return`rgba(${r},${g},${b},${a})`;}
+function mixHex(a,b,t){const A=hex2rgb(a),B=hex2rgb(b);return'#'+A.map((v,i)=>Math.round(lerp(v,B[i],t)).toString(16).padStart(2,'0')).join('');}
+function hslHex(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return'#'+[f(0),f(8),f(4)].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('');}
+function noiseFn(r,n){const ph=[],am=[];let tot=0;for(let k=1;k<=n;k++){ph.push(r()*TAU);const a=1/Math.pow(k,.8);am.push(a);tot+=a;}return th=>{let s=0;for(let k=0;k<n;k++)s+=am[k]*Math.sin((k+1)*th+ph[k]);return s/tot*1.6;};}
+function vnoise(x,y,seed){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;const h=(a,b)=>{let n=Math.imul(a*374761393^b*668265263^seed,1274126177);n^=n>>>13;n=Math.imul(n,1103515245);return((n^n>>>16)>>>0)/4294967296;};const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);return lerp(lerp(h(xi,yi),h(xi+1,yi),u),lerp(h(xi,yi+1),h(xi+1,yi+1),u),v);}
+function fbm(x,y,seed){return vnoise(x,y,seed)*.55+vnoise(x*2.1,y*2.1,seed+7)*.3+vnoise(x*4.3,y*4.3,seed+13)*.15;}
+function samp(arr,th){th=((th%TAU)+TAU)%TAU;const f=th/TAU*360,i=Math.floor(f)%360,j=(i+1)%360,t=f-Math.floor(f);return arr[i]*(1-t)+arr[j]*t;}
+function fmtPop(m){if(!m)return'—';if(m>=1000)return(m/1000).toFixed(m>=10000?0:1)+' B';if(m>=1)return m.toFixed(m<10?1:0)+' M';return Math.round(m*1000)+' K';}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+class Heap{constructor(){this.k=[];this.v=[];}get size(){return this.k.length;}
+ push(key,val){const k=this.k,v=this.v;let i=k.length;k.push(key);v.push(val);while(i>0){const p=(i-1)>>1;if(k[p]<=key)break;k[i]=k[p];v[i]=v[p];i=p;}k[i]=key;v[i]=val;}
+ pop(){const k=this.k,v=this.v;const rk=k[0],rv=v[0];const lk=k.pop(),lv=v.pop();const n=k.length;if(n){let i=0;for(;;){let c=2*i+1;if(c>=n)break;if(c+1<n&&k[c+1]<k[c])c++;if(k[c]>=lk)break;k[i]=k[c];v[i]=v[c];i=c;}k[i]=lk;v[i]=lv;}return[rk,rv];}}
+
+/* ================= NAME GENERATION ================= */
+const NS={
+ opera:{label:'Space opera',on:'K T V Z Ch Sh Dr Br Gr M N R Th L S B D F H J Q Y Tr Kr Vel Cor Ar Mal Nar Ord Tat Cal Ber Sar Kor'.split(' '),v:['a','e','i','o','u','a','e','o','ae','ia','ou','au'],co:['n','r','l','s','k','x','th','nd','rn','ss','m','t','b','z'],en:['a','o','ia','on','ar','is','us','ax','or','ine','ea','oth','una','ion','ara','eth'],cp:.45},
+ imperial:{label:'Imperial / Latin',on:'Aur Cael Dom Mar Vir Lux Nox Terr Aqu Ign Sol Lun Vesp Cass Oct Sept Pax Tib Crass Cor Ner Sen Gal Fab Lep Val'.split(' '),v:['a','e','i','o','u','ae'],co:['l','r','n','s','x','t','m','c'],en:['ia','us','um','ara','ium','ona','is','ax','ena','ora','inus','ensis','anum'],cp:.3},
+ alien:{label:'Alien / guttural',on:['Zh','Kr','Gh','Xr','Vk','Th','Qu','Z','Kh','Dj','Gr','Sk','Zz','Tk','Ul','Mr','Yk'],v:['a','u','o','ii','ae','y','e','uu'],co:['k','x','th','zz','rk','gh','sh','kt','r','l'],en:['ak','uul','ox','eth','ar','ix','uk','zhar','orr'],cp:.6,ap:.35},
+ fantasy:{label:'Elven / fantasy',on:'Ael Eld Fin Gal Ith Lor Mel Nim Sil Thal Ara Cir Eri Fae Hel Nae Ody Pel Rhi Sael Tir Vael'.split(' '),v:['a','e','i','o','ae','ia','ei','io'],co:['l','n','r','th','s','nd','rn','w'],en:['dor','wen','ion','iel','ril','as','orn','ath','eth','ondel','iel','ara','indel'],cp:.35},
+ harsh:{label:'Harsh / industrial',on:'Brak Dren Gor Hull Kess Mord Nox Rask Skar Torv Vorn Wrex Zhar Grim Krag Dorn Bront Fell Slag'.split(' '),v:['a','o','u','e'],co:['k','r','x','g','th','n'],en:['ar','os','ak','ul','en','or','um','ix'],cp:.5},
+ terran:{label:'Catalog / Terran',special:true},
+ code:{label:'Designations',special:true}
+};
+const GREEK=['Alpha','Beta','Gamma','Delta','Epsilon','Zeta','Eta','Theta','Iota','Kappa','Lambda','Mu','Nu','Xi','Omicron','Pi','Rho','Sigma','Tau','Upsilon','Phi','Chi','Psi','Omega'];
+const GEN=['Draconis','Aquilae','Lyrae','Cygni','Tauri','Leonis','Pavonis','Orionis','Carinae','Centauri','Ceti','Eridani','Hydri','Lupi','Pegasi','Phoenicis','Serpentis','Ursae','Velorum','Volantis','Corvi','Crucis','Fornacis','Herculis','Arae','Gruis','Indi','Librae'];
+function genWord(S,r){const syl=()=>r.pick(S.on)+r.pick(S.v)+(r.chance(S.cp||.4)?r.pick(S.co):'');
+ for(let t=0;t<12;t++){const n=r.chance(.5)?2:(r.chance(.45)?3:1);let w='';for(let i=0;i<n;i++)w+=syl();if(S.en&&r.chance(.6))w+=r.pick(S.en);w=capw(w.toLowerCase());
+  if(S.ap&&r.chance(S.ap)&&w.length>4){const p=r.int(2,w.length-2);w=w.slice(0,p)+"'"+capw(w.slice(p));}
+  if(w.length>=4&&w.length<=11)return w;}
+ return capw(syl()+syl());}
+function genName(style,r){const S=NS[style]||NS.opera;
+ if(style==='terran'){const p=r();if(p<.5)return r.pick(GREEK)+' '+r.pick(GEN);if(p<.8)return r.pick(['HD','HIP','Gliese','Ross','Wolf','Kepler','Lacaille','Struve','Luyten'])+' '+r.int(10,9999)+(r.chance(.2)?r.pick(['A','b','c']):'');return r.pick(GEN);}
+ if(style==='code'){return r.chance(.6)?r.pick(['KX','ZR','TQ','HX','VN','OB','ST','ZK','RM'])+'-'+r.int(100,9999):r.pick(GREEK)+'-'+r.int(1,99);}
+ let w=genWord(S,r);const p=r();
+ if(p<.06)w+=' '+r.pick(['Prime','Minor','Major','Reach','Gate','Station','Deep','Landing']);
+ else if(p<.1)w=r.pick(['Port','Fort','New','Old','Mount','Lake','Cape','Haven'])+' '+w;
+ else if(p<.13)w+=' '+r.pick(['I','II','III','IV','V']);
+ return w;}
+function uniqName(fn,used){for(let t=0;t<30;t++){const n=fn();if(!used.has(n)){used.add(n);return n;}}let n=fn()+' '+roman(used.size%19+2);used.add(n);return n;}
+const SEC_SUF=['Sector','Reach','Expanse','Marches','Verge','Territories','Drift','Frontier','Domain','Cluster','Belt','Veil','Deep','Span','Passage','Shoals'];
+const FAC_TYPE=['Dominion','Empire','Republic','Concordance','Federation','Syndicate','Hegemony','Compact','Alliance','League','Coalition','Collective','Imperium','Union','Directorate','Combine','Covenant','Mandate'];
+const ROUTE_SUF=['Trade Route','Run','Spine','Way','Corridor','Lane','Transit','Passage','Meridian','Highway'];
+function sectorName(style,r){const b=genName(style,r).split(' ')[0];return b+' '+r.pick(SEC_SUF);}
+function factionName(style,r){const b=genName(style==='code'?'opera':style,r).split(' ')[0],t=r.pick(FAC_TYPE),p=r();return p<.4?`${b} ${t}`:p<.7?`${t} of ${b}`:`The ${b} ${t}`;}
+function routeName(style,r){return genName(style==='code'?'opera':style,r).split(' ')[0]+' '+r.pick(ROUTE_SUF);}
+
+/* ================= DATA TABLES ================= */
+const STAR={
+ O:{n:'O-class blue star',c:'#9db4ff',r:9,l:5000,w:.4},B:{n:'B-class blue-white star',c:'#aac0ff',r:6,l:200,w:1.5},A:{n:'A-class white star',c:'#cfdcff',r:3.2,l:20,w:4},
+ F:{n:'F-class yellow-white star',c:'#f5f5ff',r:1.7,l:4,w:8},G:{n:'G-class yellow star',c:'#fff1c8',r:1,l:1,w:11},K:{n:'K-class orange star',c:'#ffc78a',r:.8,l:.3,w:18},
+ M:{n:'M-class red dwarf',c:'#ff9a72',r:.55,l:.04,w:40},RG:{n:'Red giant',c:'#ff6a48',r:12,l:300,w:3},BG:{n:'Blue supergiant',c:'#78a4ff',r:15,l:20000,w:.4},
+ WD:{n:'White dwarf',c:'#e9efff',r:.2,l:.01,w:5},BD:{n:'Brown dwarf',c:'#a8624c',r:.25,l:.001,w:3},NS:{n:'Neutron star',c:'#aef0ff',r:.1,l:.001,w:1},
+ PU:{n:'Pulsar',c:'#7fe6ff',r:.1,l:.001,w:.8},BH:{n:'Black hole',c:'#161620',r:.35,l:0,w:.35},WR:{n:'Wolf–Rayet star',c:'#79d2ff',r:8,l:30000,w:.2},
+ PS:{n:'Protostar',c:'#ffb36b',r:3,l:3,w:.7},CS:{n:'Carbon star',c:'#d4472f',r:9,l:100,w:.5},VAR:{n:'Variable star',c:'#ffe28a',r:3,l:30,w:.7}
+};
+const PT={
+ lava:{n:'Lava world',c1:'#ff6a2a',c2:'#6e1408',sz:[.5,1.3]},barren:{n:'Barren rock',c1:'#a39b90',c2:'#4f4a44',sz:[.2,1]},desert:{n:'Desert world',c1:'#e8bd72',c2:'#8f5a2a',sz:[.4,1.6]},
+ toxic:{n:'Toxic world',c1:'#d0d85c',c2:'#5d6a1c',sz:[.6,1.5]},terran:{n:'Temperate world',c1:'#62b073',c2:'#2c5fa6',sz:[.6,1.5]},ocean:{n:'Ocean world',c1:'#4a8fe0',c2:'#143a80',sz:[.7,1.8]},
+ jungle:{n:'Jungle world',c1:'#34a352',c2:'#0f5a2a',sz:[.6,1.5]},tundra:{n:'Tundra world',c1:'#d4e4ea',c2:'#6f93a4',sz:[.4,1.3]},ice:{n:'Ice world',c1:'#eef8ff',c2:'#8fbfe0',sz:[.3,1.2]},
+ gas:{n:'Gas giant',c1:'#ecc999',c2:'#a2653a',sz:[6,14]},icegiant:{n:'Ice giant',c1:'#86dcee',c2:'#2a6a9c',sz:[3,5.5]},ecum:{n:'Ecumenopolis',c1:'#d0d0de',c2:'#5e5e80',sz:[.8,1.5]},
+ dwarf:{n:'Dwarf planet',c1:'#bdb6ac',c2:'#6c655b',sz:[.05,.2]},shattered:{n:'Shattered world',c1:'#c9b8a8',c2:'#4a3f38',sz:[.3,.9]}
+};
+const SETTLE_W={terran:1,ocean:.8,jungle:.9,desert:.45,tundra:.4,toxic:.12,barren:.18,ice:.1,lava:.03,ecum:1,dwarf:.06,gas:.08,icegiant:.03,shattered:0};
+const BELT_KINDS={belt:'Asteroid belt',debris:'Debris field',kuiper:'Kuiper belt',dust:'Dust cloud',wreck:'Wreckage field',ring:'Ice ring'};
+const FEATS=['Trade hub','Ancient ruins','Pirate haven','Prison world','Academy','Smuggler base','Hyperlane junction','Slave market','Archive vault','Pilgrimage site','Penal colony'];
+const OBJK={
+ nebula:{label:'Emission nebula',cols:['#e0507a','#d84a9a','#ff6a5a','#c050e0'],r:[45,130],suf:['Nebula']},
+ reflection:{label:'Reflection nebula',cols:['#5aa0ff','#4cc8ff','#7a8cff'],r:[40,110],suf:['Nebula']},
+ planetary:{label:'Planetary nebula',cols:['#4fe0c0','#5af0a0','#7affd0'],r:[20,45],suf:['Nebula','Halo']},
+ dark:{label:'Dark nebula',cols:['#05060a'],r:[45,120],suf:['Rift','Dark Nebula','Maw Cloud']},
+ remnant:{label:'Supernova remnant',cols:['#ff9a4a','#ffd06a','#ff7a7a'],r:[25,65],suf:['Remnant','Shroud']},
+ blackhole:{label:'Black hole',cols:['#ffa24a'],r:[10,10],suf:['Singularity',"Maw",'Abyss']},
+ smbh:{label:'Supermassive black hole',cols:['#ffb060'],r:[18,18],suf:['Core Singularity']},
+ pulsar:{label:'Pulsar',cols:['#7fe6ff'],r:[8,8],suf:['Pulsar','Lighthouse']},
+ cluster:{label:'Open cluster',cols:['#bcd4ff'],r:[20,42],suf:['Cluster']},
+ globular:{label:'Globular cluster',cols:['#ffe0a8'],r:[16,30],suf:['Globular','Halo Cluster']},
+ wormhole:{label:'Wormhole',cols:['#b48cff'],r:[9,9],suf:['Gate','Throat']},
+ anomaly:{label:'Spatial anomaly',cols:['#ff7ad9'],r:[14,14],suf:['Anomaly','Distortion']},
+ megastructure:{label:'Megastructure',cols:['#ffd36b'],r:[11,11],suf:['Ring','Sphere','Array','Engine']},
+ graveyard:{label:'Ship graveyard',cols:['#9aa7b8'],r:[14,24],suf:['Graveyard','Wreckfield']}
+};
+const THEMES={
+ holo:{label:'Holographic blue',bg:'#04070d',star:'#bcd4ff',body:'rgba(52,104,156,.36)',bodyEdge:'rgba(150,205,255,.6)',grid:'rgba(120,160,210,.10)',gridText:'rgba(195,210,235,.5)',label:'#e2ebff',outline:'rgba(4,8,16,.85)',sector:'rgba(255,255,255,.5)',border:'rgba(255,255,255,.16)',title:'#ffffff',shade:'0,4,12',legendBg:'rgba(8,14,26,.74)',legendLine:'rgba(255,255,255,.35)',halo:'rgba(40,120,180,.30)',dust:['rgba(60,175,205,.55)','rgba(40,110,195,.5)','rgba(120,215,240,.45)','rgba(70,90,175,.5)','rgba(200,232,255,.38)'],tagBg:'rgba(6,10,18,.88)',tagFg:'#ffffff'},
+ void:{label:'Void (monochrome)',bg:'#000000',star:'#d0d0d0',body:'rgba(255,255,255,.07)',bodyEdge:'rgba(255,255,255,.4)',grid:'rgba(255,255,255,.07)',gridText:'rgba(255,255,255,.4)',label:'#f0f0f0',outline:'rgba(0,0,0,.9)',sector:'rgba(255,255,255,.45)',border:'rgba(255,255,255,.14)',title:'#ffffff',legendBg:'rgba(0,0,0,.7)',legendLine:'rgba(255,255,255,.35)',halo:'rgba(255,255,255,.07)',dust:['rgba(255,255,255,.28)','rgba(200,200,200,.25)','rgba(160,160,170,.3)','rgba(255,255,255,.18)','rgba(120,120,130,.3)'],tagBg:'rgba(0,0,0,.85)',tagFg:'#ffffff'},
+ atlas:{label:'Parchment atlas',bg:'#d9c9a3',star:'#8a7650',body:'rgba(120,90,50,.18)',bodyEdge:'rgba(90,62,30,.7)',grid:'rgba(90,62,30,.16)',gridText:'rgba(70,48,22,.6)',label:'#2a1c0e',outline:'rgba(233,220,190,.9)',sector:'rgba(60,38,16,.6)',border:'rgba(70,45,20,.28)',title:'#2a1c0e',legendBg:'rgba(233,220,190,.82)',legendLine:'rgba(60,38,16,.5)',halo:'rgba(120,90,50,.15)',dust:['rgba(110,80,45,.3)','rgba(140,105,60,.28)','rgba(90,60,30,.25)','rgba(160,125,80,.3)','rgba(100,75,45,.2)'],tagBg:'rgba(233,220,190,.92)',tagFg:'#2a1c0e'},
+ blueprint:{label:'Blueprint',bg:'#0c2a55',star:'#cfe4ff',body:'rgba(255,255,255,.08)',bodyEdge:'rgba(255,255,255,.7)',grid:'rgba(255,255,255,.14)',gridText:'rgba(255,255,255,.6)',label:'#eaf4ff',outline:'rgba(8,30,66,.9)',sector:'rgba(255,255,255,.55)',border:'rgba(255,255,255,.22)',title:'#ffffff',legendBg:'rgba(8,30,66,.8)',legendLine:'rgba(255,255,255,.5)',halo:'rgba(120,180,255,.12)',dust:['rgba(160,210,255,.25)','rgba(120,170,240,.25)','rgba(200,230,255,.2)','rgba(100,150,230,.25)','rgba(255,255,255,.15)'],tagBg:'rgba(8,30,66,.9)',tagFg:'#ffffff'}
+};
+const FONTS=['Barlow Condensed','Rajdhani','Orbitron','Exo 2','Cinzel','Share Tech Mono'];
+const R=1000, FRAME=2400, GN=512, CELL=FRAME/GN;
+
+/* ================= STATE ================= */
+let S=null;            // project state (serialisable; keys beginning "_" are derived and never saved)
+const D={};            // derived data (silhouette, region boundaries, graph, territory...)
+const randSeed=()=>['NOVA','ORION','AETHER','VEGA','HELIX','KAIROS','ZENITH','LYRA','OBSIDIAN','MERIDIAN','AURORA','TEMPEST'][Math.floor(Math.random()*12)]+'-'+Math.floor(Math.random()*9000+1000);
+const DEFREG=()=>[
+ {id:'r1',name:'Deep Core',color:'#dfe3ea',outer:.13},{id:'r2',name:'Core Worlds',color:'#f2c862',outer:.27},
+ {id:'r3',name:'Colonies',color:'#eaa254',outer:.37},{id:'r4',name:'Inner Rim',color:'#9b7cc4',outer:.48},
+ {id:'r5',name:'Expansion Region',color:'#cf8a56',outer:.60},{id:'r6',name:'Mid Rim',color:'#46a6b8',outer:.74},
+ {id:'r7',name:'Frontier',color:'#c66a9f',outer:.86},{id:'r8',name:'Outer Rim',color:'#4f86b3',outer:1}];
+function defaultState(){return{
+ v:1,name:'Aurelian Expanse',legendTitle:'Major Trade Routes of the Galaxy',subtitle:'GALAXY MAP',tagline:'“Beyond the last lit star, the dark remembers.”',credit:'Made with Galaxy Forge',
+ params:{seed:randSeed(),shape:'spiral',dir:1,nSystems:1100,nSectors:26,arms:4,twist:2.2,bulge:.8,armStr:.75,elong:.88,rot:20,rough:.1,spacing:.55,nameStyle:'opera',
+  nNebulae:16,nHoles:7,nClusters:9,nWormholes:2,nAnomalies:6,centerBH:true,settle:1},
+ regions:DEFREG(),unknown:{enabled:true,name:'Unknown Regions',color:'#7a6ad8',start:150,span:62,inner:.7},
+ systems:[],sectors:[],objects:[],routes:[],factions:[],activeFaction:0,nextId:1,
+ show:{title:true,tagline:true,legend:true,scale:true,credit:true,stars:true,dust:true,grid:true,gridLabels:true,body:true,regionFill:true,regionBorders:true,regionLabels:true,unknown:true,
+  sectorView:false,sectorBorders:true,sectorFill:true,structures:true,sectorLabels:true,objects:true,objectNames:true,lanes:true,routes:true,routeNames:false,systems:true,systemNames:true,factions:true,factionNames:true,sectorTint:false,capitals:true,wormholeLinks:true},
+ opt:{regionStyle:'color',shadeMax:.42,sectorFill:.14,drawIntoSelected:false,theme:'holo',font:'Barlow Condensed',labelScale:1,dotScale:1,dotMode:'star',regionOpacity:.5,sectorOpacity:1,terrOpacity:.26,terrBorder:2.2,gridCells:20,lyPerSquare:5000,roughReg:.09,laneLevel:2,sysLabels:'auto',sysLabelMin:0,routeCount:5,routeWind:.35,routeHop:10,controlShare:.5,clipGalaxy:true,claimReplace:false,claimSteal:false},
+ gridRLE:null};}
+
+/* ================= SILHOUETTE / DENSITY / REGIONS ================= */
+function buildSilhouette(){const P=S.params,r=mkRng(hashStr('s|'+P.seed));const nz=noiseFn(r,7);
+ const k=P.shape==='irregular'?2.6:P.shape==='elliptical'?.5:1,b=P.elong;D.silh=new Float32Array(360);let area=0;
+ for(let i=0;i<360;i++){const th=i*TAU/360,t=th-P.rot*RAD;const e=b/Math.hypot(b*Math.cos(t),Math.sin(t));D.silh[i]=R*e*(1+P.rough*k*nz(th));area+=.5*D.silh[i]*D.silh[i]*(TAU/360);}
+ D.area=area;const rb=mkRng(hashStr('b|'+P.seed));D.pre={phase:rb()*TAU,blobs:[]};
+ for(let i=0;i<7;i++){const a=rb()*TAU,d=rb()*.55;D.pre.blobs.push({x:Math.cos(a)*d,y:Math.sin(a)*d,s:rb.range(.14,.3),h:rb.range(.5,1)});}
+ D.maxR=Math.max(...D.silh);}
+function densityAt(x,y){const P=S.params;const r=Math.hypot(x,y),th=Math.atan2(y,x);const rho=r/samp(D.silh,th);if(rho>=1)return 0;let d;
+ switch(P.shape){
+ case'elliptical':d=Math.exp(-3.2*rho*rho)+.05;break;
+ case'lenticular':d=(1-Math.pow(rho,3))*(.35+.65*Math.exp(-((rho/.42)**2)));break;
+ case'ring':d=.9*Math.exp(-(((rho-.62)/.2)**2))+.25*Math.exp(-((rho/.16)**2))+.05;break;
+ case'irregular':{d=.1;for(const b of D.pre.blobs){const dx=x/R-b.x,dy=y/R-b.y;d+=b.h*Math.exp(-(dx*dx+dy*dy)/(2*b.s*b.s));}d=Math.min(1,d*(1-Math.pow(rho,4)));break;}
+ default:{const ang=th*(P.dir||1)-P.twist*Math.log(Math.max(rho,.04));const av=.5+.5*Math.cos(P.arms*ang+D.pre.phase);const armT=Math.pow(av,2.4);
+  const disk=1-Math.pow(rho,2.3),core=P.bulge*Math.exp(-((rho/.26)**2)),armW=P.armStr*1.25*(.35+.65*smooth(.05,.5,rho));d=disk*(core+.07+armW*armT);
+  if(P.shape==='barred'){const ba=(P.rot+30)*RAD,u=(x*Math.cos(ba)+y*Math.sin(ba))/R,v=(-x*Math.sin(ba)+y*Math.cos(ba))/R;d+=.9*Math.exp(-((u/.38)**2+(v/.09)**2))*(1-rho*.5);}
+  d=Math.min(1,d);}}
+ return d;}
+function buildRegions(){const P=S.params;S.regions.sort((a,b)=>a.outer-b.outer);S.regions[S.regions.length-1].outer=1;const n=S.regions.length;
+ D.rb=S.regions.map((reg,i)=>{const r=mkRng(hashStr('rb|'+P.seed+'|'+reg.id));const nz=noiseFn(r,5);const arr=new Float32Array(360);
+  for(let j=0;j<360;j++){const th=j*TAU/360;arr[j]=reg.outer*samp(D.silh,th)*(i===n-1?1:1+S.opt.roughReg*nz(th));}return arr;});
+ for(let i=1;i<n;i++)for(let j=0;j<360;j++)D.rb[i][j]=Math.max(D.rb[i][j],D.rb[i-1][j]+3);
+D.cellReg=null;buildUnknown();buildInside();}
+function buildUnknown(){const U=S.unknown;D.ub=null;D.uc=null;if(!U.enabled)return;const r=mkRng(hashStr('unk|'+S.params.seed+'|'+U.start+'|'+U.span+'|'+U.inner));
+ const th=(U.start+U.span/2)*RAD,R=samp(D.silh,th),r0=R*Math.min(.9,U.inner),r1=R*1.55,hw=U.span*RAD/2*.9;
+ const nL=noiseFn(r,4),nR=noiseFn(r,4),nr=noiseFn(r,3),nT=noiseFn(r,3),nS=noiseFn(r,3),N=60,pts=[];
+ const P=(t,side,n)=>{const rho=(r0+(r1-r0)*t)*(1+.025*nr(t*TAU*1.3));const w=hw*(.55+.75*Math.pow(t,.8))*(1+.22*n(t*TAU*1.2));const a=th+side*w;return[Math.cos(a)*rho,Math.sin(a)*rho];};
+ for(let q=0;q<=N;q++)pts.push(P(q/N,-1,nL));
+ for(let q=1;q<10;q++){const f=q/10,w=hw*1.3*(1+.18*nT(f*TAU)),a=th+(-1+2*f)*w,rho=r1*(1+.04*Math.cos((f-.5)*3)+.03*nT(f*TAU*2));pts.push([Math.cos(a)*rho,Math.sin(a)*rho]);}
+ for(let q=N;q>=0;q--)pts.push(P(q/N,1,nR));
+ for(let q=1;q<10;q++){const f=q/10,w=hw*.55*(1+.2*nS(f*TAU)),a=th+(1-2*f)*w,rho=r0-R*.07*Math.sin(Math.PI*f);pts.push([Math.cos(a)*rho,Math.sin(a)*rho]);}
+ D.ub=pts;const rl=Math.min(R*.9,r0+R*.22);D.uc=[Math.cos(th)*rl,Math.sin(th)*rl];}
+function inUnknown(x,y){return !!D.ub&&pip(D.ub,x,y);}
+function regionAt(x,y){const th=Math.atan2(y,x),r=Math.hypot(x,y),U=S.unknown;
+ if(U.enabled&&inUnknown(x,y))return-1;
+ for(let i=0;i<D.rb.length;i++)if(r<=samp(D.rb[i],th))return i;return D.rb.length-1;}
+const regName=i=>i<0?S.unknown.name:(S.regions[i]?S.regions[i].name:'?');
+const regColor=i=>i<0?S.unknown.color:(S.regions[i]?S.regions[i].color:'#888');
+
+/* ================= SYSTEM DETAILS ================= */
+function wkey(r,tbl,wf){let tot=0;for(const k in tbl)tot+=wf(tbl[k],k);let t=r()*tot;for(const k in tbl){t-=wf(tbl[k],k);if(t<=0)return k;}return Object.keys(tbl)[0];}
+const PC={O:[0,3],B:[0,4],A:[1,6],F:[2,8],G:[2,9],K:[1,8],M:[0,6],RG:[0,4],BG:[0,2],WD:[0,4],BD:[0,3],NS:[0,2],PU:[0,2],BH:[0,2],WR:[0,2],PS:[2,8],CS:[0,3],VAR:[0,4]};
+function planetTypeFor(z,r){const pick=o=>wkey(r,o,v=>v);
+ if(z<.35)return pick({lava:5,barren:4,toxic:1,gas:.4});
+ if(z<.75)return pick({toxic:3,desert:4,barren:2,lava:1,terran:.5});
+ if(z<1.5)return pick({terran:5,ocean:3,jungle:3,desert:2,tundra:1.5,toxic:.5});
+ if(z<3)return pick({tundra:3,ice:2,barren:3,desert:1,gas:.8,terran:.3});
+ if(z<8)return pick({gas:5,icegiant:3,ice:3,barren:1.5,dwarf:2});
+ return pick({icegiant:3,ice:4,dwarf:4,gas:1.5});}
+function genSystem(seed,sett){const r=mkRng(seed);const stars=[];const pt=wkey(r,STAR,v=>v.w);stars.push({t:pt});
+ const m=r();const extra=m<.68?0:m<.92?1:2;for(let i=0;i<extra;i++)stars.push({t:r()<.7?r.pick(['M','K','M','G','WD','BD','F','M']):wkey(r,STAR,v=>v.w)});
+ const prim=STAR[pt];const[lo,hi]=PC[pt]||[0,5];let np=r.int(lo,hi);if(stars.length>1)np=Math.max(0,np-r.int(0,2));
+ const hz=Math.max(.18,Math.sqrt(Math.max(prim.l,.02)))*(1+.25*(stars.length-1));let a=hz*r.range(.12,.3);const planets=[];
+ for(let i=0;i<np;i++){a*=r.range(1.4,2.0);const t=planetTypeFor(a/hz,r);const P=PT[t];
+  const p={t,a:+a.toFixed(3),sz:+r.range(P.sz[0],P.sz[1]).toFixed(2),v:+r().toFixed(2),moons:[],ring:false,pop:0};
+  let nm=0;if(t==='gas')nm=Math.floor(r()*r()*10);else if(t==='icegiant')nm=r.int(0,5);else if(t==='dwarf')nm=r()<.2?1:0;else nm=r()<.4?(r()<.25?2:1):0;
+  for(let j=0;j<nm;j++){let mt=r.pick(['barren','ice','dwarf','barren','lava','tundra']);if((t==='gas'||t==='icegiant')&&a/hz>.8&&a/hz<2&&r()<.12)mt=r.pick(['terran','ocean','jungle']);p.moons.push({t:mt,pop:0,v:+r().toFixed(2)});}
+  if((t==='gas'&&r()<.35)||(t==='icegiant'&&r()<.3)||(t!=='dwarf'&&r()<.03))p.ring=true;
+  let w=SETTLE_W[t]||0;if(t==='terran'&&sett>.85&&r()<.06){p.t='ecum';w=1;}
+  if(r()<sett*w*1.1*(S?S.params.settle:1)){p.pop=p.t==='ecum'?Math.pow(10,r.range(3.3,4.2)):Math.max(.01,+Math.pow(10,r.range(-.6,3.2)).toFixed(2));}
+  for(const mo of p.moons){const mw=SETTLE_W[mo.t]||0;if(r()<sett*mw*.35)mo.pop=Math.max(.01,+Math.pow(10,r.range(-.8,2.4)).toFixed(2));}
+  planets.push(p);}
+ const belts=[];const nb=r()<.5?(r()<.3?2:1):0;
+ for(let i=0;i<nb;i++){const kind=wkey(r,{belt:.55,debris:.22,kuiper:.15,dust:.08},v=>v);let ba;if(kind==='kuiper'||!planets.length)ba=(planets.length?planets[planets.length-1].a*1.6:hz*r.range(.6,3));
+  else{const g=r.int(0,planets.length-1);ba=g<planets.length-1?Math.sqrt(planets[g].a*planets[g+1].a):planets[g].a*1.4;}
+  belts.push({t:kind,a:+ba.toFixed(3),seed:r.int(1,1e6)});}
+ const feats=[];let pop=0;planets.forEach(p=>{pop+=p.pop;p.moons.forEach(mo=>pop+=mo.pop);});
+ if(pop>0){const nf=pop>500?r.int(1,3):r.int(0,1);for(let i=0;i<nf;i++){const f=r.pick(FEATS);if(!feats.includes(f))feats.push(f);}}
+ else if(r()<.08)feats.push('Ancient ruins');
+ if(r()<.12)feats.push('Comet cloud');
+ return{stars,planets,belts,feats,notes:''};}
+const getD=s=>s.d||s._d||(s._d=genSystem(s.seed,s.sett));
+function sysStats(s){const d=getD(s);let pop=0,np=d.planets.length,nm=0;d.planets.forEach(p=>{pop+=p.pop||0;nm+=p.moons.length;p.moons.forEach(m=>pop+=m.pop||0);});
+ s._pop=pop;s._np=np;s._nm=nm;{const q=structStats(d);s._st=q.st;s._dy=q.dy;}s._imp=Math.log10(1+pop)*.9+d.stars.length*.15+d.feats.length*.25+(np>6?.2:0)+(s._cap?1.2:0);}
+function markEdited(s){if(!s.d)s.d=s._d||getD(s);d_sort(s.d);}
+function d_sort(d){d.planets.sort((a,b)=>a.a-b.a);}
+const starLabel=(s,i)=>{const d=getD(s),st=d.stars[i];return st.name||(s.name+(d.stars.length>1?' '+'ABC'[i]:''));};
+const planetName=(s,p)=>{if(p.name)return p.name;const d=getD(s);return s.name+' '+roman(d.planets.indexOf(p)+1);};
+const moonName=(s,p,m)=>m.name||planetName(s,p)+'-'+String.fromCharCode(97+p.moons.indexOf(m));
+const beltName=(s,b)=>{if(b.name)return b.name;const d=getD(s);const same=d.belts.filter(x=>x.t===b.t);return s.name+' '+BELT_KINDS[b.t]+(same.length>1?' '+roman(same.indexOf(b)+1):'');};
+
+/* ================= SECTORS ================= */
+function kmeans(pts,k,r){const n=pts.length;k=Math.min(k,n);const cs=[{x:pts[r.int(0,n-1)].x,y:pts[r.int(0,n-1)].y}];const dd=new Float64Array(n).fill(1e18);
+ while(cs.length<k){const c=cs[cs.length-1];let tot=0;for(let i=0;i<n;i++){const d=(pts[i].x-c.x)**2+(pts[i].y-c.y)**2;if(d<dd[i])dd[i]=d;tot+=dd[i];}let t=r()*tot,idx=0;for(let i=0;i<n;i++){t-=dd[i];if(t<=0){idx=i;break;}}cs.push({x:pts[idx].x,y:pts[idx].y});}
+ for(let it=0;it<12;it++){const sx=new Float64Array(k),sy=new Float64Array(k),cn=new Int32Array(k);
+  for(const p of pts){let b=0,bd=1e18;for(let j=0;j<k;j++){const d=(p.x-cs[j].x)**2+(p.y-cs[j].y)**2;if(d<bd){bd=d;b=j;}}sx[b]+=p.x;sy[b]+=p.y;cn[b]++;}
+  for(let j=0;j<k;j++){if(cn[j]){cs[j].x=sx[j]/cn[j];cs[j].y=sy[j]/cn[j];}else{const p=pts[r.int(0,n-1)];cs[j].x=p.x;cs[j].y=p.y;}}}
+ return cs;}
+function gridCode(x,y){const n=S.opt.gridCells,c=FRAME/n;const ci=clamp(Math.floor((x+FRAME/2)/c),0,n-1),ri=clamp(Math.floor((y+FRAME/2)/c),0,n-1);return colLetter(ci)+'-'+(ri+1);}
+function colLetter(i){let s='';i=Math.floor(i);do{s=String.fromCharCode(65+i%26)+s;i=Math.floor(i/26)-1;}while(i>=0);return s;}
+
+/* ================= HYPERLANE GRAPH & ROUTES ================= */
+function buildGraph(){const sy=S.systems,n=sy.length,K=6;const em=new Map();const nn=new Array(n);
+ for(let i=0;i<n;i++){const best=[];const a=sy[i];for(let j=0;j<n;j++){if(j===i)continue;const d=Math.hypot(a.x-sy[j].x,a.y-sy[j].y);if(best.length<K||d<best[best.length-1][1]){let p=best.length;while(p>0&&best[p-1][1]>d)p--;best.splice(p,0,[j,d]);if(best.length>K)best.pop();}}
+  nn[i]=best;for(const[j,d]of best){const key=i<j?i*n+j:j*n+i;if(!em.has(key))em.set(key,[Math.min(i,j),Math.max(i,j),d]);}}
+ D.adj=Array.from({length:n},()=>[]);for(const[a,b,d]of em.values()){D.adj[a].push({j:b,d});D.adj[b].push({j:a,d});}
+ // lanes: MST (lvl1) + 2-nearest (lvl2) + 3-nearest (lvl3)
+ const edges=[...em.values()].sort((x,y)=>x[2]-y[2]);const par=new Int32Array(n).map((_,i)=>i);const find=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x];}return x;};
+ const lanes=[],seen=new Set();for(const[a,b,d]of edges){const ra=find(a),rb=find(b);if(ra!==rb){par[ra]=rb;lanes.push([a,b,1]);seen.add(a*n+b);}}
+ for(let lvl=2;lvl<=3;lvl++)for(let i=0;i<n;i++){const e=nn[i][lvl-1];if(!e)continue;const j=e[0],a=Math.min(i,j),b=Math.max(i,j);if(!seen.has(a*n+b)){seen.add(a*n+b);lanes.push([a,b,lvl]);}}
+ D.lanes=lanes;}
+function edgeHash(i,j,seed){const a=i<j?i:j,b=i<j?j:i;let h=Math.imul((a*73856093)^(b*19349663)^seed,0x9E3779B1);h^=h>>>15;h=Math.imul(h,0x85EBCA6B);h^=h>>>13;return(h>>>0)/4294967296;}
+function dijkstra(a,b,seed,wind,hop){const n=S.systems.length;if(a===b)return[a];const dist=new Float64Array(n).fill(Infinity),prev=new Int32Array(n).fill(-1);const hp=new Heap();dist[a]=0;hp.push(0,a);
+ while(hp.size){const[d,u]=hp.pop();if(u===b)break;if(d>dist[u])continue;for(const e of D.adj[u]){const w=e.d*(1+wind*1.6*edgeHash(u,e.j,seed))+hop;const nd=d+w;if(nd<dist[e.j]){dist[e.j]=nd;prev[e.j]=u;hp.push(nd,e.j);}}}
+ if(!isFinite(dist[b]))return[a,b];const path=[];for(let v=b;v!==-1;v=prev[v])path.push(v);return path.reverse();}
+function routePath(rt){if(rt._path)return rt._path;const stops=[rt.from,...rt.via,rt.to];let path=[];
+ for(let i=0;i<stops.length-1;i++){const seg=dijkstra(stops[i],stops[i+1],rt.seed,rt.winding,S.opt.routeHop);path=path.length?path.concat(seg.slice(1)):seg;}
+ rt._path=path;return path;}
+function newRoute(from,to,r){const used=new Set(S.routes.map(x=>x.name));const num=S.routes.length?Math.max(...S.routes.map(x=>x.num))+1:1;
+ const rt={id:S.nextId++,num,name:uniqName(()=>routeName(S.params.nameStyle,r),used),color:'#ffffff',width:2.2,style:'glow',winding:S.opt.routeWind,seed:Math.floor(r()*1e9),from,to,via:[],showNum:true};S.routes.push(rt);return rt;}
+function genRoutes(n,rng){S.routes=[];const sy=S.systems;if(sy.length<4)return;
+ const order=sy.map((s,i)=>i).sort((a,b)=>sy[b]._imp-sy[a]._imp);const hubs=order.slice(0,Math.max(8,Math.floor(sy.length*.18)));
+ const nearest=(x,y)=>{let b=hubs[0],bd=1e18;for(const h of hubs){const d=(sy[h].x-x)**2+(sy[h].y-y)**2;if(d<bd){bd=d;b=h;}}return b;};
+ const at=(th,rho)=>{const rr=samp(D.silh,th)*rho;return nearest(Math.cos(th)*rr,Math.sin(th)*rr);};
+ for(let i=0;i<n;i++){const th=(i/n)*TAU+rng()*.6;let a,b;const t=i%3;
+  if(t===0){a=at(th,.86);b=at(th+Math.PI+rng.range(-.5,.5),.8);}else if(t===1){a=at(th,.3);b=at(th+rng.range(1,1.6),.88);}else{a=at(th,.9);b=at(th+rng.range(1.2,2),.85);}
+  if(a===b)b=hubs[(hubs.indexOf(a)+5)%hubs.length];newRoute(a,b,rng);}}
+
+/* ================= OBJECTS ================= */
+function genObjects(rng){const P=S.params,out=[];const used=new Set(S.systems.map(s=>s.name));let id=S.nextId;
+ const st=P.nameStyle==='code'?'opera':P.nameStyle;
+ const nm=kind=>{const K=OBJK[kind];return uniqName(()=>{const b=genName(st,rng).split(' ')[0];const s=rng.pick(K.suf);return s==='Maw'?b+"'s Maw":b+' '+s;},used);};
+ const place=halo=>{for(let t=0;t<400;t++){if(halo){const th=rng()*TAU,rho=rng.range(.72,1.28);const rr=samp(D.silh,th)*rho;return[Math.cos(th)*rr,Math.sin(th)*rr];}
+  const x=(rng()*2-1)*D.maxR,y=(rng()*2-1)*D.maxR;if(rng()<densityAt(x,y)*1.2)return[x,y];}return[0,0];};
+ const add=(kind,pos,extra)=>{const K=OBJK[kind];const o=Object.assign({id:id++,kind,name:nm(kind),x:pos[0],y:pos[1],r:+rng.range(K.r[0],K.r[1]).toFixed(1),color:rng.pick(K.cols),seed:Math.floor(rng()*1e9)},extra||{});out.push(o);return o;};
+ for(let i=0;i<P.nNebulae;i++)add(wkey(rng,{nebula:.35,reflection:.2,dark:.2,planetary:.1,remnant:.15},v=>v),place(false));
+ if(P.centerBH)add('smbh',[0,0]);
+ for(let i=0;i<P.nHoles;i++)add('blackhole',place(false));
+ for(let i=0;i<P.nClusters;i++){const p=rng();if(p<.55)add('cluster',place(false));else if(p<.8)add('globular',place(true));else add('pulsar',place(false));}
+ for(let i=0;i<P.nWormholes;i++){const a=add('wormhole',place(false)),b=add('wormhole',place(false));a.link=b.id;b.link=a.id;}
+ for(let i=0;i<P.nAnomalies;i++)add(wkey(rng,{anomaly:.6,remnant:.4},v=>v),place(false));
+if(D.ub){const xs=D.ub.map(p=>p[0]),ys=D.ub.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);const inb=()=>{for(let t=0;t<800;t++){const x=x0+rng()*(x1-x0),y=y0+rng()*(y1-y0);if(Math.hypot(x,y)<samp(D.silh,Math.atan2(y,x))*1.3&&inUnknown(x,y))return[x,y];}return null;};
+  const ex=(kind,n)=>{for(let i=0;i<n;i++){const p=inb();if(p)add(kind,p);}};const sc=1.3;
+  ex('nebula',Math.round(4*sc));ex('dark',Math.round(2*sc));ex('remnant',Math.round(2*sc));ex('pulsar',Math.round(4*sc));ex('blackhole',Math.round(3*sc));ex('anomaly',Math.round(4*sc));ex('graveyard',1);
+  const a=inb(),b=inb();if(a&&b){const w1=add('wormhole',a),w2=add('wormhole',b);w1.link=w2.id;w2.link=w1.id;}}
+ S.nextId=id;S.objects=out;}
+
+/* ================= MASTER GENERATION ================= */
+function generateGalaxy(){const P=S.params;const rng=mkRng(hashStr('g|'+P.seed));D.grid=null;HIST.undo.length=0;HIST.redo.length=0;
+ buildSilhouette();buildRegions();
+ const N=P.nSystems,spacing=Math.sqrt(D.area/N)*P.spacing,cs=Math.max(6,spacing);const hash=new Map();const sys=[];let tries=0;const B=D.maxR*1.02;
+ while(sys.length<N&&tries<N*400){tries++;const x=(rng()*2-1)*B,y=(rng()*2-1)*B;const d=densityAt(x,y);if(d<=0||rng()>d)continue;if(inUnknown(x,y)&&rng()<.985)continue;const dm=spacing*(.5+.5*(1-d));
+  const cx=Math.floor(x/cs),cy=Math.floor(y/cs);let ok=true;for(let i=-1;i<=1&&ok;i++)for(let j=-1;j<=1;j++){const l=hash.get((cx+i)+','+(cy+j));if(l)for(const o of l)if((o.x-x)**2+(o.y-y)**2<dm*dm){ok=false;break;}}
+  if(!ok)continue;const p={x,y};const k=cx+','+cy;if(!hash.has(k))hash.set(k,[]);hash.get(k).push(p);sys.push(p);}
+ const used=new Set(),nrng=mkRng(hashStr('n|'+P.seed));
+ S.systems=sys.map((p,i)=>{const th=Math.atan2(p.y,p.x),rho=Math.hypot(p.x,p.y)/samp(D.silh,th);let sett=clamp(1.08-rho*1.1+(rng()-.5)*.3,.03,1);if(regionAt(p.x,p.y)<0)sett*=.08;
+  return{id:i,x:+p.x.toFixed(1),y:+p.y.toFixed(1),name:uniqName(()=>genName(P.nameStyle,nrng),used),seed:Math.floor(rng()*4e9),sett:+sett.toFixed(2)};});
+ const cen=kmeans(S.systems,P.nSectors,rng);const su=new Set();
+ S.sectors=cen.map((c,i)=>({id:i+1,x:+c.x.toFixed(1),y:+c.y.toFixed(1),name:uniqName(()=>sectorName(P.nameStyle,nrng),su),color:null}));D.secGrid=null;
+ S.nextId=1;S.factions=[];S.activeFaction=0;
+ S.systems.forEach(s=>{delete s._d;});
+ rebuildDerived();
+ genObjects(rng);genRoutes(S.opt.routeCount,rng);rebuildDerived();}
+function rerollNames(which){const P=S.params,nr=mkRng(Math.floor(Math.random()*4e9));const st=P.nameStyle;
+ if(which==='systems'||which==='all'){const used=new Set();S.systems.forEach(s=>s.name=uniqName(()=>genName(st,nr),used));}
+ if(which==='sectors'||which==='all'){const used=new Set();S.sectors.forEach(s=>s.name=uniqName(()=>sectorName(st,nr),used));}
+ if(which==='all'){const used=new Set(S.systems.map(s=>s.name));S.objects.forEach(o=>{const K=OBJK[o.kind];o.name=uniqName(()=>genName(st==='code'?'opera':st,nr).split(' ')[0]+' '+nr.pick(K.suf),used);});
+  const ru=new Set();S.routes.forEach(r=>r.name=uniqName(()=>routeName(st,nr),ru));const fu=new Set();S.factions.forEach(f=>f.name=uniqName(()=>factionName(st,nr),fu));}}
+
+/* ================= DERIVED REBUILD ================= */
+function buildBackdrop(){const r=mkRng(hashStr('bd|'+S.params.seed)),P=S.params;D.bg=[];
+ for(let i=0;i<3400;i++)D.bg.push([(r()*2-1)*FRAME*.95,(r()*2-1)*FRAME*.95,r.range(.25,.95),r()<.9?1:r()<.7?1.5:2.2]);
+ D.dust=[0,1,2,3,4].map(()=>({p:[]}));const cr=Math.cos(P.rot*RAD),sr=Math.sin(P.rot*RAD);
+ for(let i=0;i<16000;i++){const rr=R*(.42+Math.pow(r(),.75)*1.2);const th=r()*TAU;const rad=Math.round((rr+12*Math.sin(th*2+rr*.02))/15)*15+r.gauss()*2.4;
+  const ex=Math.cos(th)*rad,ey=Math.sin(th)*rad*Math.max(.7,P.elong);const x=ex*cr-ey*sr,y=ex*sr+ey*cr;
+  const g=Math.floor(Math.pow(r(),1.3)*5);D.dust[g].p.push(x,y,r()<.8?1.3:2.1);}}
+function buildInside(){D.inside=new Uint8Array(GN*GN);for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const x=-FRAME/2+(i+.5)*CELL,y=-FRAME/2+(j+.5)*CELL;D.inside[j*GN+i]=(Math.hypot(x,y)<=samp(D.silh,Math.atan2(y,x))&&!inUnknown(x,y))?1:0;}}
+function rebuildDerived(){buildSilhouette();buildRegions();
+ S.systems.forEach(s=>{getD(s);sysStats(s);});ensureSectorGrid();assignSectors();rebuildSectorTerr();buildGraph();S.routes.forEach(r=>delete r._path);
+ if(!D.grid)D.grid=new Uint8Array(GN*GN);buildInside();D.dirty=new Set(S.factions.map(f=>f.id));D.terr={};rebuildTerritory();recomputeOwnership();D.sprites=new Map();D.sh=null;buildBackdrop();D.cellReg=null;}
+function onRegionsChanged(){buildRegions();S.sectors.forEach(s=>s._reg=regionAt(s._cx,s._cy));S.systems.forEach(p=>p._reg=regionAt(p.x,p.y));}
+
+/* ================= TERRITORY GRID ================= */
+const HIST={undo:[],redo:[]};
+const gcell=(x,y)=>{const i=Math.floor((x+FRAME/2)/CELL),j=Math.floor((y+FRAME/2)/CELL);return(i<0||j<0||i>=GN||j>=GN)?-1:j*GN+i;};
+function pushHist(){HIST.undo.push(D.grid.slice());if(HIST.undo.length>40)HIST.undo.shift();HIST.redo.length=0;}
+function undoT(){if(!HIST.undo.length)return;HIST.redo.push(D.grid.slice());D.grid=HIST.undo.pop();dirtyAll();scheduleTerr(true);}
+function redoT(){if(!HIST.redo.length)return;HIST.undo.push(D.grid.slice());D.grid=HIST.redo.pop();dirtyAll();scheduleTerr(true);}
+function dirtyAll(){S.factions.forEach(f=>D.dirty.add(f.id));}
+function setCell(idx,val){const old=D.grid[idx];if(old===val)return;D.grid[idx]=val;if(old)D.dirty.add(old);if(val)D.dirty.add(val);}
+function stamp(wx,wy,rw,val){const clip=S.opt.clipGalaxy&&val;const ci=(wx+FRAME/2)/CELL-.5,cj=(wy+FRAME/2)/CELL-.5,rc=rw/CELL;
+ for(let j=Math.max(0,Math.floor(cj-rc));j<=Math.min(GN-1,Math.ceil(cj+rc));j++)for(let i=Math.max(0,Math.floor(ci-rc));i<=Math.min(GN-1,Math.ceil(ci+rc));i++){if((i-ci)**2+(j-cj)**2>rc*rc)continue;const idx=j*GN+i;if(clip&&!D.inside[idx])continue;setCell(idx,val);}}
+function strokeLine(x0,y0,x1,y1,rw,val){const d=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.ceil(d/(Math.max(CELL,rw)*.4)));for(let i=0;i<=n;i++)stamp(lerp(x0,x1,i/n),lerp(y0,y1,i/n),rw,val);}
+function fillPolygon(pts,val){if(pts.length<3)return;const clip=S.opt.clipGalaxy&&val;let minY=1e9,maxY=-1e9;for(const p of pts){minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);}
+ const j0=Math.max(0,Math.floor((minY+FRAME/2)/CELL)),j1=Math.min(GN-1,Math.ceil((maxY+FRAME/2)/CELL));
+ for(let j=j0;j<=j1;j++){const y=-FRAME/2+(j+.5)*CELL;const xs=[];for(let a=0;a<pts.length;a++){const p=pts[a],q=pts[(a+1)%pts.length];if((p[1]<=y&&q[1]>y)||(q[1]<=y&&p[1]>y))xs.push(p[0]+(y-p[1])/(q[1]-p[1])*(q[0]-p[0]));}
+  xs.sort((a,b)=>a-b);for(let a=0;a+1<xs.length;a+=2){const i0=Math.max(0,Math.ceil((xs[a]+FRAME/2)/CELL-.5)),i1=Math.min(GN-1,Math.floor((xs[a+1]+FRAME/2)/CELL-.5));for(let i=i0;i<=i1;i++){const idx=j*GN+i;if(clip&&!D.inside[idx])continue;setCell(idx,val);}}}}
+function ensureCellReg(){if(D.cellReg)return;const g=new Int8Array(GN*GN);for(let j=0;j<GN;j++)for(let i=0;i<GN;i++)g[j*GN+i]=regionAt(-FRAME/2+(i+.5)*CELL,-FRAME/2+(j+.5)*CELL);D.cellReg=g;}
+function fillSector(si,val){const sid=S.sectors[si].id,clip=S.opt.clipGalaxy&&val;for(let k=0;k<GN*GN;k++)if(D.secGrid[k]===sid&&(!clip||D.inside[k]))setCell(k,val);}
+function fillRegion(ri,val){ensureCellReg();const clip=S.opt.clipGalaxy&&val;for(let k=0;k<GN*GN;k++)if(D.cellReg[k]===ri&&(!clip||D.inside[k]))setCell(k,val);}
+
+/* ---- vector contours of each faction's territory (blur + marching squares) ---- */
+function contourFor(id,b,grid){grid=grid||D.grid;const pad=3,i0=Math.max(0,b[0]-pad),j0=Math.max(0,b[1]-pad),i1=Math.min(GN-1,b[2]+pad),j1=Math.min(GN-1,b[3]+pad),w=i1-i0+1,h=j1-j0+1;
+ let cov=new Float32Array(w*h),tmp=new Float32Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++)cov[j*w+i]=grid[(j+j0)*GN+i+i0]===id?1:0;
+ for(let pass=0;pass<2;pass++){for(let j=0;j<h;j++)for(let i=0;i<w;i++){let s=cov[j*w+i],n=1;if(i>0){s+=cov[j*w+i-1];n++;}if(i<w-1){s+=cov[j*w+i+1];n++;}tmp[j*w+i]=s/3;}
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){let s=tmp[j*w+i];if(j>0)s+=tmp[(j-1)*w+i];if(j<h-1)s+=tmp[(j+1)*w+i];cov[j*w+i]=s/3;}}
+ for(let i=0;i<w;i++){cov[i]=0;cov[(h-1)*w+i]=0;}for(let j=0;j<h;j++){cov[j*w]=0;cov[j*w+w-1]=0;}
+ const adj=new Map(),link=(a,c)=>{let x=adj.get(a);if(!x)adj.set(a,x=[]);x.push(c);x=adj.get(c);if(!x)adj.set(c,x=[]);x.push(a);};const t=.5;
+ for(let j=0;j<h-1;j++)for(let i=0;i<w-1;i++){const a=cov[j*w+i]>t?1:0,bb=cov[j*w+i+1]>t?2:0,c=cov[(j+1)*w+i+1]>t?4:0,d=cov[(j+1)*w+i]>t?8:0,cs=a|bb|c|d;if(cs===0||cs===15)continue;
+  const T=(j*w+i)*2,Bm=((j+1)*w+i)*2,L=(j*w+i)*2+1,Rr=(j*w+i+1)*2+1;
+  switch(cs){case 1:case 14:link(L,T);break;case 2:case 13:link(T,Rr);break;case 3:case 12:link(L,Rr);break;case 4:case 11:link(Rr,Bm);break;case 5:link(L,T);link(Rr,Bm);break;case 6:case 9:link(T,Bm);break;case 7:case 8:link(L,Bm);break;case 10:link(T,Rr);link(L,Bm);break;}}
+ const pt=key=>{const idn=key>>1,i=idn%w,j=(idn/w)|0;let x,y;if(key&1){const v0=cov[j*w+i],v1=cov[(j+1)*w+i];x=i;y=j+(t-v0)/(v1-v0);}else{const v0=cov[j*w+i],v1=cov[j*w+i+1];x=i+(t-v0)/(v1-v0);y=j;}return[-FRAME/2+(x+i0+.5)*CELL,-FRAME/2+(y+j0+.5)*CELL];};
+ const used=new Set(),loops=[];let best=null,bestA=0;
+ for(const start of adj.keys()){if(used.has(start))continue;const keys=[];let cur=start;for(;;){used.add(cur);keys.push(cur);const nb=adj.get(cur);let nx=-1;for(const c of nb)if(!used.has(c)){nx=c;break;}if(nx===-1)break;cur=nx;}
+  if(keys.length<4)continue;let pts=keys.map(pt);for(let it=0;it<1;it++){const q=[];for(let a=0;a<pts.length;a++){const p=pts[a],n=pts[(a+1)%pts.length];q.push([p[0]*.75+n[0]*.25,p[1]*.75+n[1]*.25],[p[0]*.25+n[0]*.75,p[1]*.25+n[1]*.75]);}pts=q;}
+  let A=0,cx=0,cy=0;for(let a=0;a<pts.length;a++){const p=pts[a],q=pts[(a+1)%pts.length];const cr=p[0]*q[1]-q[0]*p[1];A+=cr;cx+=(p[0]+q[0])*cr;cy+=(p[1]+q[1])*cr;}
+  A/=2;const aa=Math.abs(A);loops.push(pts);if(aa>bestA){bestA=aa;best={cx:cx/(6*A),cy:cy/(6*A)};}}
+ return{loops,lab:best,area:bestA};}
+function rebuildTerritory(){if(!D.terr)D.terr={};const ids=[...D.dirty].filter(x=>x>0);D.dirty.clear();if(!ids.length)return;const bb={};for(const id of ids)bb[id]=[GN,GN,-1,-1];
+ const g=D.grid;for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const v=g[j*GN+i];if(!v)continue;const b=bb[v];if(b){if(i<b[0])b[0]=i;if(j<b[1])b[1]=j;if(i>b[2])b[2]=i;if(j>b[3])b[3]=j;}}
+ for(const id of ids){const b=bb[id];if(b[2]<0)delete D.terr[id];else{fillHoles(id,b);D.terr[id]=contourFor(id,b);}}}
+function fillHoles(id,b){const g=D.grid,i0=Math.max(0,b[0]-1),j0=Math.max(0,b[1]-1),i1=Math.min(GN-1,b[2]+1),j1=Math.min(GN-1,b[3]+1),w=i1-i0+1,h=j1-j0+1,seen=new Uint8Array(w*h),MAX=3500;
+ for(let sy0=0;sy0<h;sy0++)for(let sx0=0;sx0<w;sx0++){const s0=sy0*w+sx0;if(seen[s0]||g[(sy0+j0)*GN+sx0+i0]===id)continue;const comp=[s0];seen[s0]=1;let edge=false,foreign=false;
+  for(let q=0;q<comp.length;q++){const c=comp[q],x=c%w,y=(c/w)|0;if(x===0||y===0||x===w-1||y===h-1)edge=true;const v=g[(y+j0)*GN+x+i0];if(v&&v!==id)foreign=true;
+   for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;const n=ny*w+nx;if(seen[n]||g[(ny+j0)*GN+nx+i0]===id)continue;seen[n]=1;comp.push(n);}}
+  if(!edge&&!foreign&&comp.length<=MAX)for(const c of comp)g[((c/w|0)+j0)*GN+(c%w)+i0]=id;}}
+let terrTimer=null;
+function scheduleTerr(immediate){clearTimeout(terrTimer);const run=()=>{rebuildTerritory();recomputeOwnership();if(typeof onTerritoryChanged==='function')onTerritoryChanged();draw();};if(immediate)run();else terrTimer=setTimeout(run,70);}
+
+/* ---- ownership of systems & sectors ---- */
+function recomputeOwnership(){const fm=new Map(S.factions.map(f=>[f.id,f]));S.factions.forEach(f=>{f._sys=0;f._sec=0;f._pop=0;});
+ S.sectors.forEach(s=>{s._cnt=new Map();});
+ for(const s of S.systems){let o;if(s.ov!==undefined&&(s.ov===null||fm.has(s.ov)))o=s.ov||0;else{const k=gcell(s.x,s.y);o=k<0?0:D.grid[k];if(o&&!fm.has(o))o=0;}
+  s._own=o;if(o){const f=fm.get(o);f._sys++;f._pop+=s._pop||0;}const sec=S.sectors[s._sec];if(sec)sec._cnt.set(o,(sec._cnt.get(o)||0)+1);}
+ for(const sec of S.sectors){let bo=0,bc=0;sec._cnt.forEach((c,o)=>{if(o&&c>bc){bc=c;bo=o;}});const share=sec._n?bc/sec._n:0;sec._own=share>S.opt.controlShare?bo:0;sec._share=share;if(sec._own)fm.get(sec._own)._sec++;}}
+const factionById=id=>S.factions.find(f=>f.id===id);
+function addFaction(name,color){const used=new Set(S.factions.map(f=>f.id));let id=1;while(used.has(id))id++;if(id>254)return null;const n=S.factions.length;
+ const f={id,name:name||factionName(S.params.nameStyle,mkRng(Math.floor(Math.random()*4e9))),color:color||hslHex((n*137.5+20)%360,62,56),visible:true};S.factions.push(f);S.activeFaction=f.id;return f;}
+function removeFaction(id){pushHist();for(let k=0;k<D.grid.length;k++)if(D.grid[k]===id)D.grid[k]=0;S.factions=S.factions.filter(f=>f.id!==id);S.systems.forEach(s=>{if(s.ov===id)delete s.ov;});delete D.terr[id];
+ if(S.activeFaction===id)S.activeFaction=S.factions.length?S.factions[0].id:0;recomputeOwnership();}
+function clearTerritories(){pushHist();D.grid.fill(0);D.terr={};D.dirty.clear();S.systems.forEach(s=>{delete s.ov;});recomputeOwnership();}
+
+/* ---- random dominions ---- */
+function genDominions(k,coverage,organic){pushHist();const r=mkRng(Math.floor(Math.random()*4e9));D.grid.fill(0);S.factions=[];D.terr={};D.dirty.clear();S.systems.forEach(s=>{delete s.ov;});
+ const sy=S.systems;const cand=sy.map((s,i)=>i).filter(i=>sy[i]._pop>0&&sy[i]._reg>=0).sort((a,b)=>sy[b]._imp-sy[a]._imp).slice(0,Math.max(k*8,30));if(!cand.length)return;
+ const chosen=[cand[r.int(0,Math.min(cand.length-1,8))]];while(chosen.length<k&&chosen.length<cand.length){let b=-1,bd=-1;for(const c of cand){let md=1e18;for(const ch of chosen)md=Math.min(md,Math.hypot(sy[c].x-sy[ch].x,sy[c].y-sy[ch].y));md*=.7+.6*r();if(md>bd){bd=md;b=c;}}chosen.push(b);}
+ const used=new Set(),fs=chosen.map((c,n)=>{const f={id:n+1,name:uniqName(()=>factionName(S.params.nameStyle,r),used),color:hslHex((n*137.5+25)%360,60,56),visible:true,cap:c,str:r.range(.75,1.35),nseed:Math.floor(r()*1e6)};return f;});
+ const cells=[],cost=[],own=[];for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const idx=j*GN+i;if(!D.inside[idx])continue;const x=-FRAME/2+(i+.5)*CELL,y=-FRAME/2+(j+.5)*CELL;let bc=1e18,bf=0;
+  for(let n=0;n<fs.length;n++){const f=fs[n],c=sy[f.cap];const d=Math.hypot(x-c.x,y-c.y)/f.str+organic*420*(fbm(x/230+n*17,y/230,f.nseed)-.5);if(d<bc){bc=d;bf=f.id;}}cells.push(idx);cost.push(bc);own.push(bf);}
+ const sorted=Float32Array.from(cost).sort();const thr=sorted[Math.min(sorted.length-1,Math.floor(coverage*sorted.length))];
+ for(let n=0;n<cells.length;n++)if(cost[n]<=thr)D.grid[cells[n]]=own[n];
+ S.factions=fs.map(f=>({id:f.id,name:f.name,color:f.color,visible:true,cap:f.cap}));S.activeFaction=S.factions[0].id;dirtyAll();rebuildTerritory();recomputeOwnership();}
+
+/* ---- grid RLE (for saving) ---- */
+function rleEnc(g){const out=[];let v=g[0],c=1;for(let i=1;i<g.length;i++){if(g[i]===v)c++;else{out.push(v,c);v=g[i];c=1;}}out.push(v,c);return out;}
+function rleDec(a){const g=new Uint8Array(GN*GN);let p=0;for(let i=0;i+1<a.length;i+=2){g.fill(a[i],p,p+a[i+1]);p+=a[i+1];}return g;}
+
+/* ================= SMART CLAIM: draw an area, faction takes N connected systems ================= */
+function sysHash(){if(D.sh)return D.sh;const m=new Map(),cs=50;S.systems.forEach((s,i)=>{const k=Math.floor(s.x/cs)+','+Math.floor(s.y/cs);let l=m.get(k);if(!l)m.set(k,l=[]);l.push(i);});D.sh={m,cs};return D.sh;}
+function nearestSys(x,y){const{m,cs}=sysHash();const cx=Math.floor(x/cs),cy=Math.floor(y/cs);let b=-1,bd=1e18;
+ for(let r=0;r<=4;r++){for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){if(Math.max(Math.abs(i),Math.abs(j))!==r)continue;const l=m.get((cx+i)+','+(cy+j));if(l)for(const k of l){const d=(S.systems[k].x-x)**2+(S.systems[k].y-y)**2;if(d<bd){bd=d;b=k;}}}if(b>=0&&Math.sqrt(bd)<=r*cs)break;}
+ return b;}
+function pip(pts,x,y){let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
+function distToPoly(pts,x,y){let bd=1e18;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy||1,t=clamp(((x-a[0])*dx+(y-a[1])*dy)/l2,0,1);bd=Math.min(bd,Math.hypot(a[0]+dx*t-x,a[1]+dy*t-y));}return bd;}
+function smartClaim(pts){const f=factionById(S.activeFaction);if(!f){toast('Add or select a faction first');return;}if(pts.length<3)return;
+ const N=Math.max(1,Math.round(+f.target||30)),sy=S.systems;pushHist();
+ if(S.opt.claimReplace){for(let k=0;k<D.grid.length;k++)if(D.grid[k]===f.id)setCell(k,0);}
+ recomputeOwnership();
+ const steal=!!S.opt.claimSteal,blocked=i=>{const s=sy[i];if(s.ov!==undefined&&s.ov!==f.id)return true;return!steal&&s._own&&s._own!==f.id;};
+ let cx=0,cy=0;pts.forEach(p=>{cx+=p[0];cy+=p[1];});cx/=pts.length;cy/=pts.length;
+ const inside=sy.map(s=>pip(pts,s.x,s.y)),pri=i=>(inside[i]?0:distToPoly(pts,sy[i].x,sy[i].y))+Math.hypot(sy[i].x-cx,sy[i].y-cy)*.15;
+ let start=-1,bd=1e18;sy.forEach((s,i)=>{if(blocked(i))return;const d=(inside[i]?0:1e6)+Math.hypot(s.x-cx,s.y-cy);if(d<bd){bd=d;start=i;}});
+ if(start<0){toast('Every nearby system already belongs to another faction');return;}
+ const sel=new Set(),seen=new Set([start]),hp=new Heap();hp.push(pri(start),start);
+ while(hp.size&&sel.size<N){const[,u]=hp.pop();sel.add(u);for(const e of D.adj[u]){if(seen.has(e.j)||blocked(e.j))continue;seen.add(e.j);hp.push(pri(e.j),e.j);}}
+ // territory = every cell nearer (with a penalty for crossing a sector/region border) to a chosen system than to any other
+ ensureCellReg();if(!D.inside)buildInside();const REACH=170,PS=34,PR=55,{m:hm,cs:hcs}=sysHash(),done=new Set();
+ const secId=sy.map(s=>S.sectors[s._sec]?S.sectors[s._sec].id:0);
+ const best=(wx,wy,idx)=>{const cx0=Math.floor(wx/hcs),cy0=Math.floor(wy/hcs),sg=D.secGrid?D.secGrid[idx]:0,rg=D.cellReg[idx];let bk=-1,bc=1e18,bd=0;
+  for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){const l=hm.get((cx0+a)+','+(cy0+b));if(!l)continue;for(const k of l){const d=Math.hypot(sy[k].x-wx,sy[k].y-wy);if(d>REACH*1.6)continue;const c=d+(secId[k]!==sg?PS:0)+(sy[k]._reg!==rg?PR:0);if(c<bc){bc=c;bk=k;bd=d;}}}
+  return bk>=0&&bd<=REACH&&sel.has(bk);};
+ for(const si of sel){const s=sy[si],i0=Math.floor((s.x-REACH+FRAME/2)/CELL),i1=Math.floor((s.x+REACH+FRAME/2)/CELL),j0=Math.floor((s.y-REACH+FRAME/2)/CELL),j1=Math.floor((s.y+REACH+FRAME/2)/CELL);
+  for(let j=Math.max(0,j0);j<=Math.min(GN-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(GN-1,i1);i++){const idx=j*GN+i;if(done.has(idx))continue;done.add(idx);if(!D.inside[idx])continue;if(!steal&&D.grid[idx]&&D.grid[idx]!==f.id)continue;
+   if(best(-FRAME/2+(i+.5)*CELL,-FRAME/2+(j+.5)*CELL,idx))setCell(idx,f.id);}}
+ dirtyAll();scheduleTerr(true);if(window.onTerritoryChanged)window.onTerritoryChanged();
+ toast(sel.size<N?`Claimed ${sel.size} systems — only that many were reachable (${N} requested)`:`${f.name} claimed ${sel.size} connected systems`,3500);}
+function applyShape(pts){if(TL.tool==='dsector'||TL.tool==='dsectorpoly'){drawSector(pts);return;}if(TL.tool==='msel'||TL.tool==='mselpoly'){multiSelect(pts);return;}if(TL.tool==='claim'||TL.tool==='claimpoly'){if(TL.mode==='erase'){pushHist();fillPolygon(pts,0);scheduleTerr(true);}else smartClaim(pts);}else{pushHist();fillPolygon(pts,TL.mode==='paint'?S.activeFaction:0);scheduleTerr(true);}}
+
+/* ================= SECTORS AS PAINTED CELLS (draw / re-divide / colour) ================= */
+const SEC_PAL=['#e6504b','#3fb86a','#f2c23a','#4a78e0','#f08a35','#a05ad0','#3cc7d0','#e65aa8','#9cc93a','#d8a0a0','#2a9a8a','#b9a0f0','#b0743a','#6fa0c8'];
+const SHIST={undo:[],redo:[]};
+const jsonNoDerived=o=>JSON.stringify(o,(k,v)=>k[0]==='_'?undefined:v);
+function snapSec(){return{g:D.secGrid.slice(),s:jsonNoDerived(S.sectors)};}
+function pushSecHist(){SHIST.undo.push(snapSec());if(SHIST.undo.length>30)SHIST.undo.shift();SHIST.redo.length=0;}
+function restoreSec(sn){D.secGrid=sn.g;S.sectors=JSON.parse(sn.s);D.sdirty=new Set(S.sectors.map(s=>s.id));D.sterr={};finishSectorEdit(null,true);}
+function undoSec(){if(!SHIST.undo.length)return;SHIST.redo.push(snapSec());restoreSec(SHIST.undo.pop());}
+function redoSec(){if(!SHIST.redo.length)return;SHIST.undo.push(snapSec());restoreSec(SHIST.redo.pop());}
+function buildSectorGridFromCenters(){const g=new Uint8Array(GN*GN),sc=S.sectors;for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const x=-FRAME/2+(i+.5)*CELL,y=-FRAME/2+(j+.5)*CELL;let b=0,bd=1e18;for(let k=0;k<sc.length;k++){const d=(x-sc[k].x)**2+(y-sc[k].y)**2;if(d<bd){bd=d;b=k;}}g[j*GN+i]=sc[b].id;}D.secGrid=g;}
+function ensureSectorGrid(){const used=new Set();S.sectors.forEach((s,i)=>{if(!s.id||used.has(s.id)){let id=1;while(used.has(id)||S.sectors.some(q=>q!==s&&q.id===id))id++;s.id=id;}used.add(s.id);});
+ if(!D.secGrid)buildSectorGridFromCenters();colorSectors(false);D.sdirty=new Set(S.sectors.map(s=>s.id));D.sterr={};}
+function colorSectors(force){const g=D.secGrid,adj=new Map(),link=(a,b)=>{if(a===b)return;if(!adj.has(a))adj.set(a,new Set());if(!adj.has(b))adj.set(b,new Set());adj.get(a).add(b);adj.get(b).add(a);};
+ for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const a=g[j*GN+i];if(i<GN-1)link(a,g[j*GN+i+1]);if(j<GN-1)link(a,g[(j+1)*GN+i]);}
+ if(force)S.sectors.forEach(s=>s.color=null);const byId=new Map(S.sectors.map(s=>[s.id,s])),cnt=SEC_PAL.map(()=>0);S.sectors.forEach(s=>{if(s.color){const i=SEC_PAL.indexOf(s.color);if(i>=0)cnt[i]++;}});
+ for(const s of S.sectors){if(s.color)continue;const used=new Set();(adj.get(s.id)||[]).forEach(o=>{const q=byId.get(o);if(q&&q.color)used.add(q.color);});let best=-1,bc=1e9;SEC_PAL.forEach((c,i)=>{const sc=cnt[i]+(used.has(c)?1000:0);if(sc<bc){bc=sc;best=i;}});s.color=SEC_PAL[best];cnt[best]++;}}
+function assignSectors(){const sc=S.sectors,idMap=new Map(sc.map((s,i)=>[s.id,i]));D.secIdx=idMap;sc.forEach(s=>{s._n=0;s._cap=-1;s._sx=0;s._sy=0;});
+ S.systems.forEach(p=>{const k=gcell(p.x,p.y);let idx=k>=0?idMap.get(D.secGrid[k]):undefined;if(idx===undefined){let bd=1e18;idx=0;sc.forEach((s,i)=>{const d=(p.x-(s._cx??s.x))**2+(p.y-(s._cy??s.y))**2;if(d<bd){bd=d;idx=i;}});}
+  p._sec=idx;p._reg=regionAt(p.x,p.y);const s=sc[idx];s._n++;s._sx+=p.x;s._sy+=p.y;});
+ sc.forEach(s=>{s._cx=s._n?s._sx/s._n:s.x;s._cy=s._n?s._sy/s._n:s.y;s._reg=regionAt(s._cx,s._cy);});
+ S.systems.forEach(s=>{s._cap=false;});const best=new Map();
+ S.systems.forEach((p,i)=>{sysStats(p);const c=best.get(p._sec);if(c===undefined||p._pop>S.systems[c]._pop)best.set(p._sec,i);});
+ best.forEach((i,sec)=>{if(S.systems[i]._pop>0){S.systems[i]._cap=true;sc[sec]._cap=i;sysStats(S.systems[i]);}});}
+function rebuildSectorTerr(){if(!D.sterr)D.sterr={};const ids=[...D.sdirty].filter(x=>x>0);D.sdirty.clear();if(!ids.length)return;const bb={};for(const id of ids)bb[id]=[GN,GN,-1,-1];const g=D.secGrid;
+ for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const b=bb[g[j*GN+i]];if(b){if(i<b[0])b[0]=i;if(j<b[1])b[1]=j;if(i>b[2])b[2]=i;if(j>b[3])b[3]=j;}}
+ for(const id of ids){const b=bb[id];if(b[2]<0)delete D.sterr[id];else D.sterr[id]=contourFor(id,b,g);}}
+function sectorPath(c,s){const t=D.sterr&&D.sterr[s.id];if(!t)return false;c.beginPath();for(const lp of t.loops){lp.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();}return true;}
+function sectorAtWorld(x,y){const k=gcell(x,y);if(k<0)return-1;const i=D.secIdx.get(D.secGrid[k]);return i===undefined?-1:i;}
+function pruneSectors(){const cnt=new Map();for(let k=0;k<D.secGrid.length;k++){const v=D.secGrid[k];cnt.set(v,(cnt.get(v)||0)+1);}S.sectors=S.sectors.filter(s=>{const keep=cnt.get(s.id)>0;if(!keep&&D.sterr)delete D.sterr[s.id];return keep;});}
+function finishSectorEdit(selId,quiet){pruneSectors();colorSectors(false);assignSectors();rebuildSectorTerr();recomputeOwnership();D.cellReg=D.cellReg;
+ const i=selId?S.sectors.findIndex(s=>s.id===selId):-1;SEL=i>=0?{type:'sector',id:i}:null;MSEL=null;renderInspector();draw();if(TAB==='sectors'||TAB==='names')renderPanel();if(window.onTerritoryChanged)window.onTerritoryChanged();}
+function scanPoly(pts,cb){let minY=1e9,maxY=-1e9;for(const p of pts){minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);}const j0=Math.max(0,Math.floor((minY+FRAME/2)/CELL)),j1=Math.min(GN-1,Math.ceil((maxY+FRAME/2)/CELL));
+ for(let j=j0;j<=j1;j++){const y=-FRAME/2+(j+.5)*CELL,xs=[];for(let a=0;a<pts.length;a++){const p=pts[a],q=pts[(a+1)%pts.length];if((p[1]<=y&&q[1]>y)||(q[1]<=y&&p[1]>y))xs.push(p[0]+(y-p[1])/(q[1]-p[1])*(q[0]-p[0]));}
+  xs.sort((a,b)=>a-b);for(let a=0;a+1<xs.length;a+=2){const i0=Math.max(0,Math.ceil((xs[a]+FRAME/2)/CELL-.5)),i1=Math.min(GN-1,Math.floor((xs[a+1]+FRAME/2)/CELL-.5));for(let i=i0;i<=i1;i++)cb(j*GN+i);}}}
+function drawSector(pts){if(pts.length<3)return;pushSecHist();let sec=S.opt.drawIntoSelected&&SEL&&SEL.type==='sector'?S.sectors[SEL.id]:null;
+ if(!sec){const used=new Set(S.sectors.map(s=>s.id));let id=1;while(used.has(id))id++;if(id>254)return toast('Sector limit reached');const r=mkRng(Math.floor(Math.random()*4e9));
+  sec={id,name:uniqName(()=>sectorName(S.params.nameStyle,r),new Set(S.sectors.map(s=>s.name))),color:null,x:pts[0][0],y:pts[0][1]};S.sectors.push(sec);}
+ scanPoly(pts,idx=>{const old=D.secGrid[idx];if(old===sec.id)return;D.secGrid[idx]=sec.id;D.sdirty.add(old);D.sdirty.add(sec.id);});D.sdirty.add(sec.id);
+ finishSectorEdit(sec.id);toast(`${sec.name}: ${S.sectors.find(s=>s.id===sec.id)._n} systems`);}
+function deleteSector(i){if(S.sectors.length<=1)return toast('Keep at least one sector');pushSecHist();const id=S.sectors[i].id,others=S.sectors.filter(s=>s.id!==id);
+ for(let k=0;k<D.secGrid.length;k++){if(D.secGrid[k]!==id)continue;const x=-FRAME/2+((k%GN)+.5)*CELL,y=-FRAME/2+(((k/GN)|0)+.5)*CELL;let b=others[0],bd=1e18;for(const o of others){const d=(x-o._cx)**2+(y-o._cy)**2;if(d<bd){bd=d;b=o;}}D.secGrid[k]=b.id;D.sdirty.add(b.id);}
+ D.sdirty.add(id);finishSectorEdit(null);}
+function redivideSectors(n){pushSecHist();const r=mkRng(Math.floor(Math.random()*4e9)),cen=kmeans(S.systems,n,r),used=new Set();
+ S.sectors=cen.map((c,i)=>({id:i+1,x:+c.x.toFixed(1),y:+c.y.toFixed(1),name:uniqName(()=>sectorName(S.params.nameStyle,r),used),color:null}));
+ buildSectorGridFromCenters();D.sdirty=new Set(S.sectors.map(s=>s.id));D.sterr={};finishSectorEdit(null);}
+
+/* ================= INTERACTION STATE (read by renderer) ================= */
+const V={x:0,y:0,k:.45};
+const TL={tool:'select',mode:'paint',brush:34,poly:[],lasso:[],cursor:null,pick:null,place:'nebula',painting:false};
+const LASSO_T=['lasso','claim','dsector','msel'],POLY_T=['polygon','claimpoly','dsectorpoly','mselpoly'];
+let MSEL=null,SEL=null,HOVER=null,HIT={sys:[],obj:[],lab:[]};
+let cssW=800,cssH=600,dpr=1;
+
+/* ================= NEBULA SPRITES ================= */
+function nebSprite(o){const key=o.kind+o.color+o.seed;let s=D.sprites.get(o.id);if(s&&s.key===key)return s.cv;
+ const N=256,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),r=mkRng(o.seed),dark=o.kind==='dark',col=o.color;const n=dark?24:r.int(18,30);
+ g.globalCompositeOperation=dark?'source-over':'lighter';
+ for(let i=0;i<n;i++){const a=r()*TAU,d=Math.abs(r.gauss())*N*.15;const x=N/2+Math.cos(a)*d,y=N/2+Math.sin(a)*d*(.55+r()*.5),rad=N*r.range(.08,.2);const gr=g.createRadialGradient(x,y,0,x,y,rad);
+  if(dark){gr.addColorStop(0,'rgba(0,0,8,.5)');gr.addColorStop(1,'rgba(0,0,8,0)');}else{gr.addColorStop(0,rgba(col,.30));gr.addColorStop(.5,rgba(col,.11));gr.addColorStop(1,rgba(col,0));}
+  g.fillStyle=gr;g.fillRect(x-rad,y-rad,rad*2,rad*2);}
+ if(o.kind==='remnant'||o.kind==='planetary'){g.strokeStyle=rgba(col,.55);g.lineWidth=N*.025;g.beginPath();g.ellipse(N/2,N/2,N*.24,N*.2,r()*3,0,TAU);g.stroke();g.strokeStyle=rgba(col,.25);g.lineWidth=N*.05;g.stroke();}
+ if(dark){g.globalCompositeOperation='lighter';g.strokeStyle='rgba(150,170,210,.07)';g.lineWidth=2;g.beginPath();g.ellipse(N/2,N/2,N*.3,N*.2,r()*3,0,TAU);g.stroke();}
+ D.sprites.set(o.id,{key,cv});return cv;}
+
+function drawObjIcon(c,o,x,y,k,T){const col=o.color;const rr=Math.max(4,Math.min(o.r*k*.55,18));
+ switch(o.kind){
+ case'blackhole':case'smbh':{const q=o.kind==='smbh'?1.5:1,b=Math.max(5,Math.min(o.r*k*.6,16))*q;
+  if(o.kind==='smbh'){const g=c.createRadialGradient(x,y,0,x,y,b*5);g.addColorStop(0,rgba(col,.45));g.addColorStop(1,rgba(col,0));c.fillStyle=g;c.fillRect(x-b*5,y-b*5,b*10,b*10);}
+  c.save();c.translate(x,y);c.rotate(-.35);c.strokeStyle=rgba(col,.95);c.lineWidth=Math.max(1.2,b*.24);c.beginPath();c.ellipse(0,0,b*1.9,b*.55,0,0,TAU);c.stroke();c.fillStyle='#000';c.beginPath();c.arc(0,0,b*.72,0,TAU);c.fill();c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=1;c.stroke();c.restore();
+  c.setLineDash([2,3]);c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=1;c.beginPath();c.arc(x,y,b*2.5,0,TAU);c.stroke();c.setLineDash([]);break;}
+ case'pulsar':{const b=Math.max(4,rr*.9);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=1.3;c.beginPath();c.moveTo(x-b*1.6,y);c.lineTo(x+b*1.6,y);c.moveTo(x,y-b*1.6);c.lineTo(x,y+b*1.6);c.stroke();
+  c.strokeStyle=rgba(col,.55);c.beginPath();c.moveTo(x-b*1,y-b*1);c.lineTo(x+b*1,y+b*1);c.stroke();c.beginPath();c.arc(x,y,b*.5,0,TAU);c.fillStyle='#fff';c.fill();break;}
+ case'cluster':case'globular':{const r=mkRng(o.seed),R2=Math.max(9,o.r*k*.6),n=o.kind==='globular'?26:14;c.fillStyle=col;
+  for(let i=0;i<n;i++){const a=r()*TAU,d=(o.kind==='globular'?Math.pow(r(),1.6):Math.sqrt(r()))*R2;c.globalAlpha=.5+.5*r();c.beginPath();c.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,.9+r()*.9,0,TAU);c.fill();}
+  c.globalAlpha=1;c.setLineDash([1.5,3]);c.strokeStyle=rgba(col,.45);c.lineWidth=1;c.beginPath();c.arc(x,y,R2*1.15,0,TAU);c.stroke();c.setLineDash([]);break;}
+ case'wormhole':{const b=Math.max(5,rr*.8);c.strokeStyle=col;c.lineWidth=1.2;for(let i=0;i<3;i++){c.globalAlpha=1-i*.28;c.beginPath();c.ellipse(x,y,b*(1-i*.28),b*(1-i*.28)*.62,.5,0,TAU);c.stroke();}c.globalAlpha=1;c.fillStyle='#000';c.beginPath();c.arc(x,y,b*.26,0,TAU);c.fill();c.strokeStyle='#fff';c.stroke();break;}
+ case'anomaly':{const b=Math.max(5,rr);c.strokeStyle=col;c.fillStyle=rgba(col,.25);c.lineWidth=1.4;c.beginPath();c.moveTo(x,y-b);c.lineTo(x+b*.8,y);c.lineTo(x,y+b);c.lineTo(x-b*.8,y);c.closePath();c.fill();c.stroke();c.fillStyle='#fff';c.font=`700 ${Math.max(7,b)}px sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('?',x,y+.5);c.textAlign='left';c.textBaseline='alphabetic';break;}
+ case'megastructure':{const b=Math.max(5,rr);c.strokeStyle=col;c.lineWidth=1.4;c.beginPath();for(let i=0;i<6;i++){const a=i*TAU/6+.5;const px=x+Math.cos(a)*b,py=y+Math.sin(a)*b;i?c.lineTo(px,py):c.moveTo(px,py);}c.closePath();c.stroke();c.beginPath();c.arc(x,y,b*.35,0,TAU);c.fillStyle=col;c.fill();break;}
+ case'graveyard':{const r=mkRng(o.seed),R2=Math.max(7,o.r*k*.5);c.strokeStyle=col;c.lineWidth=1;for(let i=0;i<7;i++){const a=r()*TAU,d=Math.sqrt(r())*R2,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d,s=1.6+r()*1.6;c.beginPath();c.moveTo(px-s,py-s);c.lineTo(px+s,py+s);c.moveTo(px+s,py-s);c.lineTo(px-s,py+s);c.stroke();}break;}
+ }}
+
+/* ================= MAIN RENDER ================= */
+function wrapLines(c,text,maxW){const words=text.split(' '),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(c.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;}if(cur)lines.push(cur);return lines;}
+class Coll{constructor(){this.m=new Map();}
+ hit(b){for(let gx=b[0]>>5;gx<=b[2]>>5;gx++)for(let gy=b[1]>>5;gy<=b[3]>>5;gy++){const l=this.m.get(gx+','+gy);if(l)for(const o of l)if(!(b[2]<o[0]||b[0]>o[2]||b[3]<o[1]||b[1]>o[3]))return true;}return false;}
+ add(b){for(let gx=b[0]>>5;gx<=b[2]>>5;gx++)for(let gy=b[1]>>5;gy<=b[3]>>5;gy++){const key=gx+','+gy;let l=this.m.get(key);if(!l)this.m.set(key,l=[]);l.push(b);}}}
+function ownerColor(s){const f=s._own?factionById(s._own):null;return f?f.color:null;}
+
+function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,opt.opt||{});const T=THEMES[O.theme]||THEMES.holo;const sh=Object.assign({},S.show,opt.show||{});
+ const ex=!!opt.export,k=view.k,vx=view.x,vy=view.y,fam=`"${O.font}","Barlow Condensed",sans-serif`,ls=O.labelScale;
+ const X=x=>(x-vx)*k+vw/2,Y=y=>(y-vy)*k+vh/2;
+ const HITL=ex?null:{sys:[],obj:[],lab:[]};
+ c.setTransform(pr,0,0,pr,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.setLineDash([]);c.textAlign='left';c.textBaseline='alphabetic';
+ if(opt.transparent)c.clearRect(0,0,vw,vh);else{c.fillStyle=T.bg;c.fillRect(0,0,vw,vh);}
+ const cutU=()=>{if(sh.unknown&&S.unknown.enabled&&D.ub){c.beginPath();c.rect(-1e5,-1e5,2e5,2e5);D.ub.forEach((p,q)=>q?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.clip('evenodd');}};
+ const W=fn=>{c.save();c.translate(vw/2,vh/2);c.scale(k,k);c.translate(-vx,-vy);fn();c.restore();};
+ const polyPath=(arr,begin)=>{if(begin!==false)c.beginPath();for(let i=0;i<360;i++){const th=i*TAU/360,r=arr[i],x=Math.cos(th)*r,y=Math.sin(th)*r;i?c.lineTo(x,y):c.moveTo(x,y);}c.closePath();};
+ const txt=(s,x,y,fill,ol,ow)=>{if(ow){c.lineWidth=ow;c.strokeStyle=ol;c.lineJoin='round';c.strokeText(s,x,y);}c.fillStyle=fill;c.fillText(s,x,y);};
+ const spacing=px=>{try{c.letterSpacing=px+'px';}catch(e){}};
+ const inView=(x,y,m)=>x>-m&&y>-m&&x<vw+m&&y<vh+m;
+
+ /* --- backdrop --- */
+ if(sh.stars){c.fillStyle=T.star;for(const s of D.bg){const x=X(s[0]),y=Y(s[1]);if(x<0||y<0||x>vw||y>vh)continue;c.globalAlpha=s[2];c.fillRect(x,y,s[3],s[3]);}c.globalAlpha=1;}
+ if(sh.dust){for(let g=0;g<D.dust.length;g++){c.fillStyle=T.dust[g];const p=D.dust[g].p;for(let i=0;i<p.length;i+=3){const x=X(p[i]),y=Y(p[i+1]);if(x<0||y<0||x>vw||y>vh)continue;c.fillRect(x,y,p[i+2],p[i+2]);}}}
+ if(sh.body){const g=c.createRadialGradient(X(0),Y(0),0,X(0),Y(0),R*1.45*k);g.addColorStop(0,T.halo);g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,vw,vh);}
+ /* --- grid --- */
+ const gn=O.gridCells,gcw=FRAME/gn;
+ if(sh.grid){c.strokeStyle=T.grid;c.lineWidth=1;c.beginPath();for(let i=0;i<=gn;i++){const w=-FRAME/2+i*gcw,sx=X(w),sy=Y(w);if(sx>-1&&sx<vw+1){c.moveTo(sx,Y(-FRAME/2));c.lineTo(sx,Y(FRAME/2));}if(sy>-1&&sy<vh+1){c.moveTo(X(-FRAME/2),sy);c.lineTo(X(FRAME/2),sy);}}c.stroke();}
+ /* --- galaxy body & regions --- */
+ if(sh.body)W(()=>{cutU();polyPath(D.silh);c.fillStyle=T.body;c.fill();
+  if(sh.regionFill){const n=D.rb.length,shade=O.regionStyle==='shade';for(let i=n-1;i>=0;i--){c.beginPath();polyPath(D.rb[i],false);if(i>0)polyPath(D.rb[i-1],false);c.fillStyle=shade?`rgba(${T.shade||'0,0,0'},${(O.shadeMax*(n>1?i/(n-1):0)).toFixed(3)})`:rgba(S.regions[i].color,O.regionOpacity);c.fill('evenodd');}}
+  if(sh.regionBorders){c.strokeStyle='rgba(255,255,255,.2)';c.lineWidth=1/k;for(let i=0;i<D.rb.length-1;i++){polyPath(D.rb[i]);c.stroke();}}
+  polyPath(D.silh);c.strokeStyle=T.bodyEdge;c.lineWidth=1.6/k;c.stroke();
+  });
+ /* --- nebula sprites --- */
+ if(sh.objects)for(const o of S.objects){if(!(o.kind==='nebula'||o.kind==='reflection'||o.kind==='planetary'||o.kind==='dark'||o.kind==='remnant'))continue;const x=X(o.x),y=Y(o.y),rp=o.r*1.5*k;if(x+rp<0||y+rp<0||x-rp>vw||y-rp>vh)continue;c.drawImage(nebSprite(o),x-rp,y-rp,rp*2,rp*2);}
+ /* --- sector tint / territories / borders --- */
+ if(sh.sectorView&&(sh.sectorFill||sh.sectorBorders))W(()=>{cutU();c.save();polyPath(D.silh);c.clip();const bc=T.border.replace(/[\d.]+\)$/,m=>(parseFloat(m)*O.sectorOpacity)+')');c.lineWidth=1/k;
+  for(const s of S.sectors){if(!sectorPath(c,s))continue;if(sh.sectorFill){c.fillStyle=rgba(s.color||'#888888',O.sectorFill);c.fill('evenodd');}if(sh.sectorBorders){c.strokeStyle=bc;c.setLineDash([5/k,4/k]);c.stroke();c.setLineDash([]);}}c.restore();});
+ if(sh.sectorTint)W(()=>{cutU();c.save();polyPath(D.silh);c.clip();for(const s of S.sectors){if(!s._own)continue;const f=factionById(s._own);if(!f||!f.visible)continue;if(!sectorPath(c,s))continue;c.fillStyle=rgba(f.color,.2);c.fill('evenodd');}c.restore();});
+ if(sh.factions)W(()=>{cutU();for(const f of S.factions){if(!f.visible)continue;const t=D.terr[f.id];if(!t)continue;c.beginPath();for(const lp of t.loops){lp.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();}
+  c.fillStyle=rgba(f.color,O.terrOpacity);c.fill('evenodd');c.lineJoin='round';c.strokeStyle=rgba(f.color,.22);c.lineWidth=O.terrBorder*4/k;c.stroke();c.strokeStyle=rgba(f.color,.95);c.lineWidth=O.terrBorder/k;c.stroke();}});
+ /* --- lanes --- */
+ if(sh.lanes&&O.laneLevel>0)W(()=>{c.beginPath();const sy=S.systems;for(const[a,b,l]of D.lanes){if(l>O.laneLevel)continue;c.moveTo(sy[a].x,sy[a].y);c.lineTo(sy[b].x,sy[b].y);}c.strokeStyle=rgba(T.label.length===7?T.label:'#ffffff',.13);c.lineWidth=.8/k;c.stroke();});
+ /* --- wormhole links --- */
+ if(sh.objects&&sh.wormholeLinks)W(()=>{c.setLineDash([4/k,6/k]);c.strokeStyle='rgba(180,140,255,.45)';c.lineWidth=1/k;c.beginPath();for(const o of S.objects){if(o.kind!=='wormhole'||!o.link||o.id>o.link)continue;const p=S.objects.find(q=>q.id===o.link);if(!p)continue;c.moveTo(o.x,o.y);c.quadraticCurveTo((o.x+p.x)/2+(p.y-o.y)*.15,(o.y+p.y)/2-(p.x-o.x)*.15,p.x,p.y);}c.stroke();c.setLineDash([]);});
+ /* --- routes --- */
+ const routeMarks=[];
+ if(sh.routes)for(const rt of S.routes){const path=routePath(rt),sy=S.systems;if(path.length<2)continue;const sel=SEL&&SEL.type==='route'&&SEL.id===rt.id;
+  W(()=>{c.beginPath();c.moveTo(sy[path[0]].x,sy[path[0]].y);for(let i=1;i<path.length-1;i++){const a=sy[path[i]],b=sy[path[i+1]];c.quadraticCurveTo(a.x,a.y,(a.x+b.x)/2,(a.y+b.y)/2);}const l=sy[path[path.length-1]];c.lineTo(l.x,l.y);
+   c.lineJoin='round';c.lineCap='round';const w=rt.width;
+   if(rt.style==='dashed')c.setLineDash([w*3.2/k,w*2.4/k]);
+   if(rt.style==='glow'||sel){c.strokeStyle=rgba(rt.color,sel?.4:.2);c.lineWidth=w*3.4/k;c.stroke();}
+   c.strokeStyle=rt.color;c.lineWidth=w/k;c.stroke();c.setLineDash([]);});
+  if(rt.showNum||sh.routeNames){const mid=sy[path[Math.floor(path.length/2)]];routeMarks.push({rt,x:X(mid.x),y:Y(mid.y)});}}
+ /* --- object icons --- */
+ if(sh.objects)for(const o of S.objects){if(['nebula','reflection','planetary','dark','remnant'].includes(o.kind)){if(!ex&&inView(X(o.x),Y(o.y),50))HITL.obj.push({id:o.id,x:X(o.x),y:Y(o.y),r:Math.max(10,o.r*k*.7)});continue;}
+  const x=X(o.x),y=Y(o.y);if(!inView(x,y,60))continue;drawObjIcon(c,o,x,y,k,T);if(!ex)HITL.obj.push({id:o.id,x,y,r:Math.max(10,o.r*k*.7)});}
+ /* --- systems --- */
+ const vis=[];const dm=O.dotMode,sysArr=S.systems;
+ if(sh.systems){const base=(.8+.2*Math.min(k,2.5))*O.dotScale;
+  for(let i=0;i<sysArr.length;i++){const s=sysArr[i];const x=X(s.x),y=Y(s.y);if(!inView(x,y,20))continue;const d=getD(s),st=STAR[d.stars[0].t];
+   let col;if(dm==='faction'){col=ownerColor(s)||'#78839a';}else if(dm==='region')col=regColor(s._reg);else if(dm==='pop')col=s._pop>0?'#ffd36b':'#6f7b92';else col=st.c;
+   const r=Math.max(.9,(.9+s._imp*.42)*base*(d.stars[0].t==='BH'?1.1:1));
+   c.globalAlpha=s._reg<0?.55:1;
+   if(s._imp>2.4){c.fillStyle=rgba(col.length===7?col:'#ffffff',.22);c.beginPath();c.arc(x,y,r*2.4,0,TAU);c.fill();}
+   c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();
+   if(d.stars[0].t==='BH'){c.strokeStyle='#ffa54a';c.lineWidth=.8;c.stroke();}
+   if(d.stars.length>1&&k>.9){c.fillStyle=STAR[d.stars[1].t].c;c.beginPath();c.arc(x+r*1.3,y-r*.4,r*.55,0,TAU);c.fill();}
+   if(sh.structures&&s._dy){c.strokeStyle='#ffb040';c.lineWidth=1.6;c.beginPath();c.arc(x,y,r+3.4,0,TAU);c.stroke();}
+   if(sh.structures&&s._st){c.fillStyle='#5ee0ff';c.fillRect(x+r+1.5,y-r-4.5,3.4,3.4);}
+   if(s._cap&&sh.capitals){c.strokeStyle=ownerColor(s)||'#fff';c.lineWidth=1.1;c.beginPath();c.arc(x,y,r+2.6,0,TAU);c.stroke();}
+   c.globalAlpha=1;vis.push({i,x,y,r,imp:s._imp});if(!ex)HITL.sys.push({i,x,y,r});}}
+ /* --- route markers --- */
+ for(const m of routeMarks){const rt=m.rt;if(rt.showNum){c.fillStyle='#000';c.strokeStyle=rt.color;c.lineWidth=1.4;c.beginPath();c.arc(m.x,m.y,8.5*Math.min(1.3,Math.max(.9,ls)),0,TAU);c.fill();c.stroke();c.fillStyle='#fff';c.font=`700 ${10.5*ls}px ${fam}`;c.textAlign='center';c.textBaseline='middle';c.fillText(rt.num,m.x,m.y+.5);c.textAlign='left';c.textBaseline='alphabetic';}}
+ /* --- labels (collision managed) --- */
+ const col=new Coll();const forceBox=(x0,y0,x1,y1)=>col.add([x0|0,y0|0,x1|0,y1|0]);
+ // region tags
+ if(sh.regionLabels){const fs=11.5*ls;c.font=`600 ${fs}px ${fam}`;spacing(.6);
+  const draw=(label,x,y,id,kind,color)=>{const t=label.toUpperCase(),w=c.measureText(t).width+14,h=fs+8;if(!inView(x,y,w))return;const x0=x-w/2,y0=y-h/2;c.fillStyle=T.tagBg;c.strokeStyle=T.tagFg;c.lineWidth=1;c.beginPath();c.roundRect(x0,y0,w,h,4);c.fill();c.globalAlpha=.85;c.stroke();c.globalAlpha=1;
+   c.fillStyle=T.tagFg;c.textBaseline='middle';c.fillText(t,x0+7,y0+h/2+.5);c.textBaseline='alphabetic';forceBox(x0,y0,x0+w,y0+h);if(!ex)HITL.lab.push({kind,id,x0,y0,x1:x0+w,y1:y0+h,cx:x,cy:y});};
+  S.regions.forEach((rg,i)=>{let p=rg.labelPos;if(!p){const off=(i-(S.regions.length-1)/2)*.28,th=i%2?-off:Math.PI+off;const rin=i?samp(D.rb[i-1],th):0,rout=samp(D.rb[i],th);p=[Math.cos(th)*(rin+rout)/2,Math.sin(th)*(rin+rout)/2];}draw(rg.name,X(p[0]),Y(p[1]),i,'region');});
+  if(sh.unknown&&S.unknown.enabled){let p=S.unknown.labelPos;if(!p&&D.uc){const th=Math.atan2(D.uc[1],D.uc[0]),r=Math.min(Math.hypot(D.uc[0],D.uc[1]),samp(D.silh,th)*.8);p=[Math.cos(th)*r,Math.sin(th)*r];}if(!p)p=[0,0];draw(S.unknown.name,X(p[0]),Y(p[1]),'unknown','unknown');}
+  spacing(0);}
+ // faction names
+ if(sh.factions&&sh.factionNames)for(const f of S.factions){if(!f.visible)continue;const t=D.terr[f.id];if(!t||!t.lab)continue;const p=f.labelPos||[t.lab.cx,t.lab.cy],x=X(p[0]),y=Y(p[1]);const fs=clamp(Math.sqrt(t.area)*k*.065,11,40)*ls;if(!inView(x,y,200))continue;
+  c.font=`700 ${fs}px ${fam}`;spacing(fs*.12);const s=f.name.toUpperCase(),w=c.measureText(s).width;c.textAlign='left';txt(s,x-w/2,y,mixHex(f.color,'#ffffff',O.theme==='atlas'?0:.6),O.theme==='atlas'?'rgba(240,228,200,.9)':'rgba(0,0,0,.75)',Math.max(2.5,fs*.18));spacing(0);forceBox(x-w/2,y-fs,x+w/2,y+4);if(!ex)HITL.lab.push({kind:'faction',id:f.id,x0:x-w/2,y0:y-fs,x1:x+w/2,y1:y+4,cx:x,cy:y});}
+ // sector names
+ if(sh.sectorView&&sh.sectorLabels){const fs=clamp(9.5+k*7,10.5,24)*ls;c.font=`500 ${fs}px ${fam}`;spacing(fs*.18);
+  S.sectors.forEach((s,i)=>{if(!s._n)return;const p=s.labelPos||[s._cx,s._cy],x=X(p[0]),y=Y(p[1]);if(!inView(x,y,100))return;const t=s.name.toUpperCase(),w=c.measureText(t).width;
+   c.globalAlpha=.62;txt(t,x-w/2,y,T.sector,T.outline,Math.max(2,fs*.16));c.globalAlpha=1;forceBox(x-w/2,y-fs,x+w/2,y+3);if(!ex)HITL.lab.push({kind:'sector',id:i,x0:x-w/2,y0:y-fs,x1:x+w/2,y1:y+3,cx:x,cy:y});});spacing(0);}
+ // object names
+ if(sh.objects&&sh.objectNames){const fs=clamp(7+k*2.6,7.5,12.5)*ls;c.font=`italic 500 ${fs}px ${fam}`;for(const o of S.objects){const x=X(o.x),y=Y(o.y);if(!inView(x,y,80))continue;const off=Math.max(6,Math.min(o.r*k*.55,22))+3;const w=c.measureText(o.name).width;const b=[x+off,y-fs*.2,x+off+w,y+fs*.9];if(col.hit([b[0]|0,b[1]|0,b[2]|0,b[3]|0]))continue;
+   const tint=o.kind==='dark'?'#9fb0cf':mixHex(o.color,'#ffffff',.45);txt(o.name,x+off,y+fs*.45,O.theme==='atlas'?'#3a2a14':tint,T.outline,2.4);col.add([b[0]|0,b[1]|0,b[2]|0,b[3]|0]);}}
+ // route names
+ if(sh.routes&&sh.routeNames){const fs=10.5*ls;c.font=`600 ${fs}px ${fam}`;for(const m of routeMarks){const w=c.measureText(m.rt.name).width;txt(m.rt.name,m.x+12,m.y+4,'#fff',T.outline,2.6);forceBox(m.x+12,m.y-fs,m.x+12+w,m.y+6);}}
+ // system names
+ if(sh.systems&&sh.systemNames&&O.sysLabels!=='none'){const fs=clamp(5.6+k*2.9,6.4,12.5)*ls;vis.sort((a,b)=>b.imp-a.imp);let n=0;
+  for(const v of vis){const s=sysArr[v.i];const forced=SEL&&SEL.type==='system'&&SEL.id===v.i;
+   if(!forced){if(O.sysLabels==='inhabited'&&!(s._pop>0))continue;if(O.sysLabels==='major'&&!(s._cap||s._imp>2.3))continue;if(s._imp<O.sysLabelMin)continue;}
+   const big=s._cap||s._imp>2.6;c.font=`${big?600:400} ${fs*(big?1.12:1)}px ${fam}`;const w=c.measureText(s.name).width,x0=v.x+v.r+2.5,b=[x0|0,(v.y-fs*.55)|0,(x0+w)|0,(v.y+fs*.5)|0];
+   if(!forced&&col.hit(b))continue;col.add(b);c.globalAlpha=s._reg<0?.65:1;txt(s.name,x0,v.y+fs*.32,T.label,T.outline,2.3);c.globalAlpha=1;if(++n>900)break;}}
+
+ /* --- interactive overlays --- */
+ if(!ex){HIT=HITL;
+  const ring=(x,y,r,color,w)=>{c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.arc(x,y,r,0,TAU);c.stroke();};
+  if(SEL){let p=null,r=10;if(SEL.type==='system'){const s=sysArr[SEL.id];if(s)p=[X(s.x),Y(s.y)];}else if(SEL.type==='object'){const o=S.objects.find(q=>q.id===SEL.id);if(o){p=[X(o.x),Y(o.y)];r=Math.max(14,o.r*k*.8);}}
+   if(p){ring(p[0],p[1],r+5,'#4cc2ff',1.8);c.setLineDash([3,3]);ring(p[0],p[1],r+10,'rgba(76,194,255,.6)',1);c.setLineDash([]);}}
+  if(MSEL)for(const i of MSEL.systems){const s=sysArr[i];if(s)ring(X(s.x),Y(s.y),7,'#5ee0ff',1.5);}
+  if(HOVER&&HOVER.type==='system'&&sysArr[HOVER.id]){const s=sysArr[HOVER.id];ring(X(s.x),Y(s.y),9,TL.pick?'#ffd36b':'rgba(255,255,255,.8)',1.4);}
+  if(TL.pick&&SEL===null){}
+  if(TL.tool==='brush'&&TL.cursor){const f=factionById(S.activeFaction);ring(TL.cursor[0],TL.cursor[1],TL.brush*k,TL.mode==='erase'?'#ff6b7a':(f?f.color:'#fff'),1.6);}
+  if((LASSO_T.includes(TL.tool)&&TL.lasso.length>1)||(POLY_T.includes(TL.tool)&&TL.poly.length)){const isP=POLY_T.includes(TL.tool),pts=isP?TL.poly:TL.lasso;const f=factionById(S.activeFaction);c.strokeStyle=TL.mode==='erase'?'#ff6b7a':(f?f.color:'#fff');c.fillStyle=rgba(TL.mode==='erase'?'#ff6b7a':(f?f.color:'#ffffff'),.18);c.lineWidth=2;c.setLineDash([6,4]);c.beginPath();pts.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])));
+   if(isP&&TL.cursor)c.lineTo(TL.cursor[0],TL.cursor[1]);c.fill();c.stroke();c.setLineDash([]);if(isP)pts.forEach(p=>{c.fillStyle='#fff';c.beginPath();c.arc(X(p[0]),Y(p[1]),3,0,TAU);c.fill();});}
+  if((TL.tool==='sector'||TL.tool==='region')&&TL.cursor){const w=s2w(TL.cursor[0],TL.cursor[1]);const f=factionById(S.activeFaction);const colr=TL.mode==='erase'?'#ff6b7a':(f?f.color:'#fff');
+   if(TL.tool==='sector'){const si=sectorAtWorld(w[0],w[1]);if(si>=0){W(()=>{if(sectorPath(c,S.sectors[si])){c.fillStyle=rgba(colr,.25);c.fill('evenodd');c.strokeStyle=colr;c.lineWidth=2/k;c.stroke();}});}}
+   else{const ri=regionAt(w[0],w[1]);if(ri>=0){W(()=>{c.beginPath();polyPath(D.rb[ri],false);if(ri>0)polyPath(D.rb[ri-1],false);c.fillStyle=rgba(colr,.28);c.fill('evenodd');});}}}
+  }
+
+ /* --- HUD: grid letters, frame, title, legend, scale --- */
+ if(sh.grid&&sh.gridLabels&&gcw*k>14){c.font=`700 ${clamp(gcw*k*.36,10,20)}px ${fam}`;c.fillStyle=T.gridText;c.textAlign='center';c.textBaseline='middle';
+  for(let i=0;i<gn;i++){const cx=X(-FRAME/2+(i+.5)*gcw),cy=Y(-FRAME/2+(i+.5)*gcw);if(cx>8&&cx<vw-8){const L=colLetter(i);c.fillText(L,cx,14);c.fillText(L,cx,vh-14);}
+   if(cy>8&&cy<vh-8){c.fillText(String(i+1),16,cy);c.fillText(String(i+1),vw-16,cy);}}c.textAlign='left';c.textBaseline='alphabetic';}
+ const tfs=clamp(vw*.044,20,76);let ty=22;
+ if(sh.title){c.font=`700 ${tfs}px ${fam}`;spacing(tfs*.04);c.fillStyle=T.title;txt(S.name.toUpperCase(),26,ty+tfs*.85,T.title,'rgba(0,0,0,.35)',0);spacing(tfs*.22);c.font=`500 ${tfs*.52}px ${fam}`;c.fillStyle=T.title;c.fillText(S.subtitle||'',28,ty+tfs*.85+tfs*.62);spacing(0);ty+=tfs*1.75;}
+ if(sh.tagline&&S.tagline){const q=tfs*.58;c.font=`500 ${q}px ${fam}`;c.fillStyle=T.title;const lines=wrapLines(c,S.tagline,vw*.4);c.textAlign='right';lines.forEach((l,i)=>c.fillText(l,vw-30,24+q*1.05*(i+1)));c.textAlign='left';}
+ if(sh.legend&&S.routes.length){const fs=11.5*ls,lh=fs*1.5,rows=S.routes.slice(0,10);c.font=`600 ${fs*1.15}px ${fam}`;let w=c.measureText(S.legendTitle||'Major Trade Routes of the Galaxy').width;c.font=`500 ${fs}px ${fam}`;rows.forEach(r=>{w=Math.max(w,c.measureText(r.name).width+22);});
+  const bw=w+26,bh=lh*(rows.length+1.6)+8,x0=26,y0=ty+8;c.fillStyle=T.legendBg;c.strokeStyle=T.legendLine;c.lineWidth=1;c.beginPath();c.roundRect(x0,y0,bw,bh,8);c.fill();c.stroke();
+  c.fillStyle=T.title;c.font=`600 ${fs*1.15}px ${fam}`;c.fillText(S.legendTitle||'Major Trade Routes of the Galaxy',x0+13,y0+lh*1.1);c.font=`500 ${fs}px ${fam}`;
+  rows.forEach((r,i)=>{const yy=y0+lh*(2.1+i);c.fillStyle='#000';c.strokeStyle=r.color;c.lineWidth=1.2;c.beginPath();c.arc(x0+19,yy-fs*.3,7,0,TAU);c.fill();c.stroke();c.fillStyle='#fff';c.font=`700 ${fs*.85}px ${fam}`;c.textAlign='center';c.fillText(r.num,x0+19,yy-fs*.3+3.3);c.textAlign='left';c.font=`500 ${fs}px ${fam}`;c.fillStyle=T.title;c.fillText(r.name,x0+33,yy);});}
+ if(sh.scale){const px=gcw*k;if(px>10&&px<vw){c.fillStyle=T.title;c.font=`500 ${11.5*ls}px ${fam}`;const base=vh-16;c.fillText(`1 square equals ${Number(O.lyPerSquare).toLocaleString('en-US')} light-years`,26,base-8);c.strokeStyle=T.title;c.lineWidth=1.2;c.beginPath();c.moveTo(26,base);c.lineTo(26,base+5);c.lineTo(26+px,base+5);c.lineTo(26+px,base);c.stroke();}}
+ if(sh.credit&&S.credit){c.font=`500 ${10.5*ls}px ${fam}`;c.fillStyle=T.gridText;c.textAlign='right';c.fillText(S.credit,vw-26,vh-14);c.textAlign='left';}
+}
+const s2w=(sx,sy)=>[(sx-cssW/2)/V.k+V.x,(sy-cssH/2)/V.k+V.y];
+const w2s=(x,y)=>[(x-V.x)*V.k+cssW/2,(y-V.y)*V.k+cssH/2];
+let needDraw=false;function draw(){if(needDraw)return;needDraw=true;requestAnimationFrame(()=>{needDraw=false;if(S){render(ctx,cssW,cssH,V,dpr,{});saveSoon();}});}
+
+/* ================= DOM HELPERS ================= */
+const cvs=$('#map'),ctx=cvs.getContext('2d');
+const h=(tag,attrs,...kids)=>{const e=document.createElement(tag);if(attrs)for(const k in attrs){const v=attrs[k];if(k==='class')e.className=v;else if(k==='style')e.style.cssText=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='html')e.innerHTML=v;else if(k==='value')e.value=v;else if(v===true)e.setAttribute(k,'');else if(v!==false&&v!=null)e.setAttribute(k,v);}
+ for(const c of kids.flat(3)){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c));}return e;};
+const fSlider=(label,obj,key,min,max,step,on,fmt)=>{const f=fmt||(v=>v);const out=h('span',{class:'val'},f(obj[key]));const inp=h('input',{type:'range',min,max,step,value:obj[key],oninput:()=>{obj[key]=+inp.value;out.textContent=f(obj[key]);on&&on(obj[key]);}});return h('label',{class:'ctl'},h('span',{class:'lbl'},h('span',null,label),out),inp);};
+const fCheck=(label,obj,key,on)=>{const inp=h('input',{type:'checkbox',checked:!!obj[key],onchange:()=>{obj[key]=inp.checked;on&&on(inp.checked);}});return h('label',{class:'chk'},inp,h('span',null,label));};
+const fSelect=(label,obj,key,opts,on)=>{const sel=h('select',{onchange:()=>{const v=sel.value;obj[key]=typeof obj[key]==='number'?+v:v;on&&on(obj[key]);}},opts.map(([v,t])=>h('option',{value:v,selected:String(v)===String(obj[key])},t)));return h('label',{class:'ctl'},h('span',{class:'lbl'},label),sel);};
+const fText=(label,obj,key,on)=>{const inp=h('input',{type:'text',value:obj[key]||'',oninput:()=>{obj[key]=inp.value;on&&on(inp.value);}});return h('label',{class:'ctl'},h('span',{class:'lbl'},label),inp);};
+const btn=(label,fn,cls,title)=>h('button',{class:'btn '+(cls||''),onclick:fn,title:title||''},label);
+const sec=(title,...kids)=>h('div',{class:'sec'},title?h('h3',null,title):null,kids);
+function toast(msg,ms){const t=$('#toast');t.textContent=msg;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms||2600);}
+function flyTo(x,y,k){V.x=x;V.y=y;if(k)V.k=Math.max(V.k,k);draw();}
+function fitView(){const m=Math.min(cssW,cssH);V.x=0;V.y=0;V.k=m/(FRAME*1.06);draw();}
+function resize(){const r=cvs.parentElement.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2.5);cssW=r.width;cssH=r.height;cvs.width=Math.round(cssW*dpr);cvs.height=Math.round(cssH*dpr);draw();}
+
+/* ================= PANELS ================= */
+const TABS=[['galaxy','✦','Galaxy'],['regions','◎','Regions'],['names','Aa','Names'],['sectors','▦','Sectors'],['objects','☄','Objects'],['factions','⚑','Factions'],['routes','⤳','Routes'],['display','◐','Display'],['export','⭳','Export']];
+let TAB='galaxy';
+function buildRail(){const r=$('#rail');r.innerHTML='';TABS.forEach(([id,ic,lb])=>r.append(h('button',{class:id===TAB?'on':'',onclick:()=>{TAB=id;buildRail();renderPanel();}},h('span',{class:'ic'},ic),lb)));}
+function renderPanel(){const b=$('#pbody');b.innerHTML='';$('#ptitle').textContent=TABS.find(t=>t[0]===TAB)[2];const fn={galaxy:tabGalaxy,regions:tabRegions,names:tabNames,sectors:tabSectors,objects:tabObjects,factions:tabFactions,routes:tabRoutes,display:tabDisplay,export:tabExport}[TAB];b.append(...fn());
+ if(TAB==='factions'||TAB==='routes')syncToolbar();}
+function afterStructural(){recomputeOwnership();renderInspector();}
+function totals(){let np=0,nm=0,pop=0;S.systems.forEach(s=>{np+=s._np||0;nm+=s._nm||0;pop+=s._pop||0;});return{np,nm,pop};}
+
+/* ---- Galaxy tab ---- */
+function tabGalaxy(){const P=S.params,live={};let statEl;const updStats=()=>{const t=totals();statEl.innerHTML=`<div><b>${S.systems.length}</b><span>Systems</span></div><div><b>${S.sectors.length}</b><span>Sectors</span></div><div><b>${S.objects.length}</b><span>Objects</span></div><div><b>${t.np.toLocaleString()}</b><span>Planets</span></div><div><b>${t.nm.toLocaleString()}</b><span>Moons</span></div><div><b>${fmtPop(t.pop)}</b><span>Population</span></div>`;};
+ statEl=h('div',{class:'stat'});updStats();
+ const seedIn=h('input',{type:'text',value:P.seed,oninput:()=>{P.seed=seedIn.value;}});
+ const regen=(msg)=>{const rf=document.activeElement;if(rf&&rf.blur)rf.blur();toast(msg||'Generating galaxy…',900);setTimeout(()=>{generateGalaxy();SEL=null;renderInspector();fitView();updStats();if(TAB==='galaxy')renderPanel();saveSoon();},30);};
+ const rnd=()=>{const P2=S.params,r=Math.random;P2.seed=randSeed();P2.shape=['spiral','spiral','barred','elliptical','lenticular','ring','irregular'][Math.floor(r()*7)];P2.dir=r()<.5?1:-1;P2.arms=2+Math.floor(r()*5);P2.twist=+(1+r()*3).toFixed(1);P2.bulge=+(.4+r()*.9).toFixed(2);P2.armStr=+(.5+r()*.5).toFixed(2);P2.elong=+(.7+r()*.3).toFixed(2);P2.rot=Math.floor(r()*180);P2.rough=+(.04+r()*.16).toFixed(2);P2.nSystems=800+Math.floor(r()*900);P2.nSectors=16+Math.floor(r()*24);P2.nameStyle=['opera','imperial','alien','fantasy','harsh','terran'][Math.floor(r()*6)];P2.nNebulae=8+Math.floor(r()*18);P2.nHoles=3+Math.floor(r()*8);P2.nClusters=4+Math.floor(r()*10);P2.nWormholes=Math.floor(r()*4);P2.nAnomalies=2+Math.floor(r()*8);
+  S.name=genName('opera',mkRng(hashStr(P2.seed))).split(' ')[0]+' '+['Expanse','Galaxy','Spiral','Reach','Deep','Nebula Arm','Dominion'][Math.floor(r()*7)];S.unknown.start=Math.floor(r()*360);S.unknown.span=30+Math.floor(r()*70);regen('Rolling a brand-new galaxy…');};
+ return[
+ sec(null,h('div',{class:'btns'},btn('✦ Generate galaxy',()=>regen(),'pri'),btn('🎲 Randomize everything',rnd)),h('div',{class:'note'},'Generate rebuilds systems, sectors, objects and routes (and clears factions). Naming, display and region settings are kept.')),
+ sec('Identity',fText('Galaxy name',S,'name',draw),fText('Subtitle',S,'subtitle',draw),fText('Tagline / quote',S,'tagline',draw),fText('Legend title',S,'legendTitle',draw),fText('Credit line',S,'credit',draw)),
+ sec('Seed',h('div',{class:'row'},seedIn,btn('🎲',()=>{P.seed=randSeed();seedIn.value=P.seed;},'sm','New random seed'))),
+ sec('Shape',fSelect('Galaxy type',P,'shape',[['spiral','Spiral'],['barred','Barred spiral'],['elliptical','Elliptical'],['lenticular','Lenticular'],['ring','Ring galaxy'],['irregular','Irregular']]),
+  fSelect('Spin direction',P,'dir',[[1,'Counter-clockwise'],[-1,'Clockwise']]),
+  fSlider('Spiral arms',P,'arms',1,8,1),fSlider('Arm twist',P,'twist',.5,5,.1),fSlider('Arm strength',P,'armStr',.1,1,.05),fSlider('Core bulge',P,'bulge',0,1.5,.05),
+  fSlider('Flattening (1 = round)',P,'elong',.4,1,.01),fSlider('Rotation °',P,'rot',0,180,1),fSlider('Edge roughness',P,'rough',0,.3,.01)),
+ sec('Scale',fSlider('Star systems',P,'nSystems',150,2600,10),fSlider('Sectors',P,'nSectors',4,80,1),fSlider('System spacing',P,'spacing',.25,.9,.01),fSlider('Settlement level',P,'settle',.2,1.6,.05),
+  fSelect('Naming style',P,'nameStyle',Object.entries(NS).map(([k,v])=>[k,v.label]))),
+ sec('Celestial objects',fSlider('Nebulae',P,'nNebulae',0,50,1),fSlider('Black holes',P,'nHoles',0,30,1),fSlider('Clusters & pulsars',P,'nClusters',0,40,1),fSlider('Wormhole pairs',P,'nWormholes',0,10,1),fSlider('Anomalies & megastructures',P,'nAnomalies',0,30,1),fCheck('Supermassive black hole at the core',P,'centerBH')),
+ sec('Quick actions',h('div',{class:'btns'},
+  btn('Re-roll system names',()=>{rerollNames('systems');draw();toast('System names re-rolled');}),btn('Re-roll sector names',()=>{rerollNames('sectors');draw();}),btn('Re-roll ALL names',()=>{rerollNames('all');draw();if(TAB!=='galaxy')renderPanel();toast('Every name re-rolled');}),
+  btn('Regenerate objects',()=>{genObjects(mkRng(Math.floor(Math.random()*4e9)));D.sprites=new Map();draw();toast('Objects regenerated');}))),
+ sec('Statistics',statEl),
+ sec('Project',h('div',{class:'btns'},btn('Save project (.json)',saveProjectFile),btn('Load project…',()=>$('#loadFile').click()),btn('Copy project JSON',copyProject)),h('div',{class:'note'},'Your work auto-saves in this browser. Use Save to keep a file you can reopen anywhere.'))];}
+
+/* ---- Regions tab ---- */
+function tabRegions(){const U=S.unknown;const apply=()=>{onRegionsChanged();D.cellReg=null;draw();};const list=h('div');
+ const build=()=>{list.innerHTML='';S.regions.forEach((rg,i)=>{const last=i===S.regions.length-1;
+  list.append(h('div',{class:'item'},h('input',{type:'color',value:rg.color,oninput:e=>{rg.color=e.target.value;draw();}}),h('input',{type:'text',value:rg.name,oninput:e=>{rg.name=e.target.value;draw();}}),
+   btn('✕',()=>{if(S.regions.length<=2)return toast('Keep at least two regions');S.regions.splice(i,1);S.regions[S.regions.length-1].outer=1;apply();build();},'sm dng','Remove region')),
+   last?h('div',{class:'note',style:'margin:-2px 0 6px 6px'},'Outermost region (reaches the galaxy edge)'):fSlider('Outer boundary',rg,'outer',.04,.98,.01,()=>{apply();},v=>Math.round(v*100)+'% of radius'));});};
+ build();
+ return[sec('Radial regions',h('div',{class:'note'},'Regions are concentric bands from the core outward. Systems and sectors take the region they sit in. Drag the name tags on the map to place them.'),list,
+  h('div',{class:'btns'},btn('+ Add region',()=>{const n=S.regions.length;const o=S.regions[n-2]?(S.regions[n-2].outer+1)/2:.5;S.regions.splice(n-1,0,{id:'r'+Date.now()%1e6,name:'New Region',color:hslHex(Math.random()*360,55,55),outer:+o.toFixed(2)});apply();build();}),
+   btn('Reset to defaults',()=>{S.regions=DEFREG();apply();renderPanel();}),btn('Reset tag positions',()=>{S.regions.forEach(r=>delete r.labelPos);delete U.labelPos;draw();}))),
+  sec('Shading',h('div',{class:'note'},'Shaded mode darkens each band a little more the further it is from the core, so the map underneath stays readable.'),fSelect('Region style',S.opt,'regionStyle',[['shade','Shading — darker toward the rim'],['color','Colour bands']],draw),fSlider('Rim darkness',S.opt,'shadeMax',.05,.75,.01,draw,v=>Math.round(v*100)+'%'),fSlider('Colour band opacity (colour style)',S.opt,'regionOpacity',0,1,.01,draw),fSlider('Boundary waviness',S.opt,'roughReg',0,.25,.01,apply)),
+  sec('Unknown regions',fCheck('Enable unknown regions',U,'enabled',apply),fText('Name',U,'name',draw),h('div',{class:'row'},h('span',{class:'mut'},'Colour'),h('input',{type:'color',value:U.color,oninput:e=>{U.color=e.target.value;draw();}})),
+   fSlider('Start angle °',U,'start',0,359,1,apply),fSlider('Width °',U,'span',5,180,1,apply),fSlider('Begins at',U,'inner',.2,.95,.01,apply,v=>Math.round(v*100)+'% of radius'))];}
+
+/* ---- Names tab ---- */
+function tabNames(){const q=h('input',{type:'text',placeholder:'Search systems…'});const lst=h('div'),sl=h('div');
+ const buildSys=()=>{lst.innerHTML='';const t=q.value.trim().toLowerCase();let arr=S.systems.map((s,i)=>i);if(t)arr=arr.filter(i=>S.systems[i].name.toLowerCase().includes(t));else arr.sort((a,b)=>S.systems[b]._imp-S.systems[a]._imp);
+  arr.slice(0,120).forEach(i=>{const s=S.systems[i];lst.append(h('div',{class:'item'+(SEL&&SEL.type==='system'&&SEL.id===i?' sel':'')},h('span',{class:'sw',style:`background:${STAR[getD(s).stars[0].t].c}`}),
+   h('input',{type:'text',value:s.name,oninput:e=>{s.name=e.target.value;draw();saveSoon();},onfocus:()=>{select('system',i,false);}}),h('span',{class:'meta'},s._cap?'★ ':'',fmtPop(s._pop)),btn('⌖',()=>{select('system',i);flyTo(s.x,s.y,3);},'sm','Locate')));});
+  if(arr.length>120)lst.append(h('div',{class:'note'},`Showing 120 of ${arr.length} — search to narrow.`));};
+ q.addEventListener('input',buildSys);buildSys();
+ return[sec(null,h('div',{class:'note'},'Rename anything: type in a field below, double-click a system on the map to open its star system, or select an item and use the inspector. Planets, moons, stars and belts are renamed inside the system view.')),
+  sec('Systems',h('div',{class:'row'},q),h('div',{class:'btns'},btn('Re-roll all system names',()=>{rerollNames('systems');buildSys();draw();})),lst)];}
+
+/* ---- Objects tab ---- */
+function tabObjects(){const lst=h('div');let filter='all';
+ const build=()=>{lst.innerHTML='';S.objects.filter(o=>filter==='all'||o.kind===filter).forEach(o=>{lst.append(h('div',{class:'item'+(SEL&&SEL.type==='object'&&SEL.id===o.id?' sel':'')},h('span',{class:'sw',style:`background:${o.color}`}),
+   h('input',{type:'text',value:o.name,oninput:e=>{o.name=e.target.value;draw();saveSoon();},onfocus:()=>select('object',o.id,false)}),h('span',{class:'meta'},OBJK[o.kind].label),btn('⌖',()=>{select('object',o.id);flyTo(o.x,o.y,1.6);},'sm'),btn('✕',()=>{delObject(o.id);build();},'sm dng')));});};
+ const kindSel=h('select',{onchange:()=>{TL.place=kindSel.value;}},Object.entries(OBJK).map(([k,v])=>h('option',{value:k,selected:k===TL.place},v.label)));
+ const fil=h('select',{onchange:()=>{filter=fil.value;build();}},h('option',{value:'all'},'All kinds'),Object.entries(OBJK).map(([k,v])=>h('option',{value:k},v.label)));
+ build();
+ return[sec('Add an object',h('div',{class:'row'},kindSel),h('div',{class:'btns'},btn('Place on map…',()=>{TL.place=kindSel.value;setTool('place');toast('Click the map to place it · Esc to stop');}),btn('Add at random spot',()=>{addObject(kindSel.value);build();}))),
+  sec('All objects',h('div',{class:'row'},fil),lst),h('div',{class:'note'},'Select an object on the map to move it (drag), recolour it, resize it or rename it from the inspector.')];}
+function addObject(kind,pos){const K=OBJK[kind],r=mkRng(Math.floor(Math.random()*4e9)),st=S.params.nameStyle==='code'?'opera':S.params.nameStyle;let p=pos;if(!p){for(let t=0;t<200;t++){const x=(r()*2-1)*D.maxR,y=(r()*2-1)*D.maxR;if(r()<densityAt(x,y)){p=[x,y];break;}}p=p||[0,0];}
+ const used=new Set(S.objects.map(o=>o.name));const o={id:S.nextId++,kind,name:uniqName(()=>genName(st,r).split(' ')[0]+' '+r.pick(K.suf),used),x:p[0],y:p[1],r:+r.range(K.r[0],K.r[1]).toFixed(1),color:r.pick(K.cols),seed:Math.floor(r()*1e9)};S.objects.push(o);select('object',o.id);draw();saveSoon();return o;}
+function delObject(id){const o=S.objects.find(q=>q.id===id);S.objects=S.objects.filter(q=>q.id!==id&&q.link!==id);if(o&&o.link){S.objects.forEach(q=>{if(q.link===id)delete q.link;});}if(SEL&&SEL.type==='object'&&SEL.id===id)select(null);draw();saveSoon();}
+
+/* ---- Factions tab ---- */
+function tabFactions(){const lst=h('div');const sub={};
+ const build=()=>{lst.innerHTML='';S.factions.forEach(f=>{const st=h('span',{class:'meta'});sub[f.id]=st;const upd=()=>{st.firstChild.textContent=`${f._sys||0} sys · ${f._sec||0} sec · claim `;};st.append(document.createTextNode(''),h('input',{type:'number',min:1,max:3000,value:f.target||30,title:'Number of systems this faction claims with the Smart claim tool',style:'width:62px;padding:2px 5px',oninput:e=>{f.target=Math.max(1,+e.target.value||1);},onclick:e=>e.stopPropagation()}),' systems');upd();st._u=upd;
+  lst.append(h('div',{class:'item f'+(S.activeFaction===f.id?' sel':'')},h('input',{type:'radio',name:'af',checked:S.activeFaction===f.id,onchange:()=>{S.activeFaction=f.id;build();}}),h('input',{type:'color',value:f.color,oninput:e=>{f.color=e.target.value;draw();}}),
+   h('input',{type:'text',value:f.name,oninput:e=>{f.name=e.target.value;draw();}}),st,
+   btn(f.visible?'👁':'⊘',e=>{f.visible=!f.visible;e.target.textContent=f.visible?'👁':'⊘';draw();},'sm','Show / hide territory'),
+   btn('✕',()=>{removeFaction(f.id);build();draw();},'sm dng','Delete faction')));});
+  if(!S.factions.length)lst.append(h('div',{class:'note'},'No factions yet. Add one, then paint its dominion on the map — or generate a few at random.'));};
+ window.onTerritoryChanged=()=>{S.factions.forEach(f=>{if(sub[f.id]&&sub[f.id]._u)sub[f.id]._u();});};
+ build();
+ const gen={k:5,cov:.62,org:.6};
+ return[
+  sec('Factions',lst,h('div',{class:'btns'},btn('+ Add faction',()=>{if(!addFaction())return toast('Faction limit reached');build();setTool('brush');}),btn('Clear all territory',()=>{clearTerritories();draw();build();}),btn('↶ Undo',()=>{undoT();build();},'sm'),btn('↷ Redo',()=>{redoT();build();},'sm'))),
+  sec('Draw dominions',h('div',{class:'note'},'Pick the active faction (radio button), choose a tool, then draw on the map. Systems and sectors inside a territory fall under that faction automatically.'),
+   h('div',{class:'note'},h('b',null,'Smart claim: '),'set a faction’s “claim N systems” number in its row, pick the 🎯 tool, then draw an area. The faction takes N connected systems starting from the area (growing outward along hyperlanes if the area holds fewer, or keeping the ones nearest its centre if it holds more), and its border is drawn tightly around exactly those systems.'),h('div',{class:'btns'},toolBtn('claim','🎯 Smart claim (lasso)'),toolBtn('claimpoly','🎯 Smart claim (polygon)')),fCheck('Smart claim replaces the faction’s existing territory',S.opt,'claimReplace'),fCheck('Smart claim may take systems from other factions',S.opt,'claimSteal'),h('div',{class:'btns'},toolBtn('brush','🖌 Brush'),toolBtn('lasso','➰ Lasso'),toolBtn('polygon','⬠ Polygon'),toolBtn('sector','▦ Whole sector'),toolBtn('region','◎ Whole region'),toolBtn('select','✋ Pan / select')),
+   h('div',{class:'btns'},btn('Mode: '+(TL.mode==='paint'?'Paint':'Erase'),e=>{TL.mode=TL.mode==='paint'?'erase':'paint';e.target.textContent='Mode: '+(TL.mode==='paint'?'Paint':'Erase');syncToolbar();},'sm'),h('span',{class:'mut'},'(E toggles)')),
+   fSlider('Brush size',TL,'brush',8,160,1,draw,v=>v+' u'),fCheck('Keep territory inside the galaxy',S.opt,'clipGalaxy')),
+  sec('Appearance',fSlider('Territory fill',S.opt,'terrOpacity',0,.8,.01,draw),fSlider('Border width',S.opt,'terrBorder',0,6,.1,draw),fCheck('Faction names on map',S.show,'factionNames',draw),fCheck('Tint controlled sectors',S.show,'sectorTint',draw),fSlider('Sector control needs',S.opt,'controlShare',.3,.95,.05,()=>{recomputeOwnership();window.onTerritoryChanged();draw();},v=>Math.round(v*100)+'% of its systems'),
+   fSelect('Colour system dots by',S.opt,'dotMode',[['star','Star type'],['faction','Controlling faction'],['region','Region'],['pop','Inhabited']],draw)),
+  sec('Generate random dominions',fSlider('Number of factions',gen,'k',2,12,1),fSlider('Galaxy coverage',gen,'cov',.15,1,.01,null,v=>Math.round(v*100)+'%'),fSlider('Organic borders',gen,'org',0,1,.05),
+   h('div',{class:'btns'},btn('⚑ Generate dominions',()=>{genDominions(gen.k,gen.cov,gen.org);build();draw();toast('Dominions drawn — tweak them with the brush');},'pri')))];}
+function toolBtn(id,label){return h('button',{class:'btn sm tbtn '+(TL.tool===id?'on':''),'data-tool':id,onclick:()=>setTool(id)},label);}
+function setTool(t){TL.tool=t;TL.poly=[];TL.lasso=[];if(t!=='select')TL.pick=null;cvs.className=(t==='select'||t==='place')?(TL.pick?'pick':''):'paint';
+ if(t==='place')cvs.className='paint';if(['sector','dsector','dsectorpoly'].includes(t)&&!S.show.sectorView){S.show.sectorView=true;}syncToolbar();document.querySelectorAll('.tbtn').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));draw();}
+function syncToolbar(){const tb=$('#toolbar');tb.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===TL.tool));const m=tb.querySelector('[data-mode]');if(m){m.textContent=TL.mode==='paint'?'Paint':'Erase';m.classList.toggle('on',TL.mode==='erase');}}
+
+/* ---- Routes tab ---- */
+function tabRoutes(){const lst=h('div'),det=h('div');
+ const rebuild=()=>{S.routes.forEach(r=>delete r._path);draw();};
+ const build=()=>{lst.innerHTML='';S.routes.forEach(rt=>{lst.append(h('div',{class:'item'+(SEL&&SEL.type==='route'&&SEL.id===rt.id?' sel':''),onclick:()=>{select('route',rt.id);}},h('span',{class:'badge'},rt.num),h('input',{type:'color',value:rt.color,oninput:e=>{rt.color=e.target.value;draw();}}),
+   h('input',{type:'text',value:rt.name,oninput:e=>{rt.name=e.target.value;draw();},onclick:e=>e.stopPropagation()}),btn('✕',e=>{e.stopPropagation();S.routes=S.routes.filter(r=>r!==rt);if(SEL&&SEL.id===rt.id)SEL=null;build();buildDet();draw();},'sm dng')));});
+  if(!S.routes.length)lst.append(h('div',{class:'note'},'No routes yet.'));};
+ const sn=i=>S.systems[i]?S.systems[i].name:'?';
+ const buildDet=()=>{det.innerHTML='';const rt=SEL&&SEL.type==='route'?S.routes.find(r=>r.id===SEL.id):null;if(!rt){det.append(h('div',{class:'note'},'Select a route to edit its endpoints, waypoints and style.'));return;}
+  const pick=(msg,cb)=>startPick(msg,i=>{cb(i);rt._path=null;buildDet();draw();});
+  det.append(h('div',{class:'row'},h('span',{class:'mut',style:'width:46px'},'From'),h('b',null,sn(rt.from)),h('span',{style:'flex:1'}),btn('Pick',()=>pick('Click the new START system',i=>{rt.from=i;}),'sm')),
+   h('div',{class:'row'},h('span',{class:'mut',style:'width:46px'},'To'),h('b',null,sn(rt.to)),h('span',{style:'flex:1'}),btn('Pick',()=>pick('Click the new END system',i=>{rt.to=i;}),'sm')),
+   h('div',{class:'mut',style:'margin-top:6px'},'Waypoints (route passes through)'),
+   rt.via.map((v,j)=>h('div',{class:'item'},h('span',null,`${j+1}. ${sn(v)}`),h('span',{style:'flex:1'}),btn('⌖',()=>flyTo(S.systems[v].x,S.systems[v].y,2),'sm'),btn('✕',()=>{rt.via.splice(j,1);rt._path=null;buildDet();draw();},'sm dng'))),
+   h('div',{class:'btns'},btn('+ Add waypoint',()=>pick('Click a system to route through',i=>{rt.via.push(i);}),'sm'),btn('Reverse',()=>{[rt.from,rt.to]=[rt.to,rt.from];rt.via.reverse();rt._path=null;buildDet();draw();},'sm'),btn('Re-roll path',()=>{rt.seed=Math.floor(Math.random()*1e9);rt._path=null;draw();},'sm'),btn('Clear waypoints',()=>{rt.via=[];rt._path=null;buildDet();draw();},'sm')),
+   fSlider('Winding',rt,'winding',0,1.5,.05,()=>{rt._path=null;draw();}),fSlider('Line width',rt,'width',.6,7,.1,draw),fSelect('Line style',rt,'style',[['glow','Glowing'],['solid','Solid'],['dashed','Dashed']],draw),fCheck('Show number marker',rt,'showNum',draw),
+   h('div',{class:'note'},`Path crosses ${routePath(rt).length} systems.`));};
+ build();buildDet();window.refreshRouteUI=()=>{build();buildDet();};
+ return[sec('Generate',fSlider('Number of routes',S.opt,'routeCount',0,14,1),fSlider('Default winding',S.opt,'routeWind',0,1.5,.05),fSlider('Hop penalty (fewer, longer jumps)',S.opt,'routeHop',0,40,1),
+   h('div',{class:'btns'},btn('⤳ Randomize routes',()=>{S.opt.routeHop=+S.opt.routeHop;genRoutes(S.opt.routeCount,mkRng(Math.floor(Math.random()*4e9)));SEL=null;build();buildDet();draw();},'pri'),btn('+ Add route',()=>{const r=mkRng(Math.floor(Math.random()*4e9)),n=S.systems.length;let a=Math.floor(r()*n),b=Math.floor(r()*n);let best=-1;for(let t=0;t<40;t++){const j=Math.floor(r()*n);const d=Math.hypot(S.systems[a].x-S.systems[j].x,S.systems[a].y-S.systems[j].y);if(d>best){best=d;b=j;}}const rt=newRoute(a,b,r);select('route',rt.id);build();buildDet();draw();}),
+    btn('+ Route by picking',()=>{startPick('Click the START system',a=>startPick('Click the END system',b=>{const rt=newRoute(a,b,mkRng(Math.floor(Math.random()*4e9)));select('route',rt.id);renderPanel();draw();}));}))),
+  sec('Routes',lst),sec('Selected route',det),
+  sec('Network display',fCheck('Show routes',S.show,'routes',draw),fCheck('Show route legend',S.show,'legend',draw),fCheck('Show route names on map',S.show,'routeNames',draw),fCheck('Show minor hyperlanes',S.show,'lanes',draw),fSlider('Hyperlane density',S.opt,'laneLevel',0,3,1,draw,v=>['none','minimal','normal','dense'][v]))];}
+
+/* ---- Display tab ---- */
+function tabDisplay(){const t=(label,key)=>fCheck(label,S.show,key,draw);
+ const loadFont=()=>{document.fonts.load(`700 20px "${S.opt.font}"`).then(draw);draw();};
+ return[sec('Look',fSelect('Theme',S.opt,'theme',Object.entries(THEMES).map(([k,v])=>[k,v.label]),draw),fSelect('Map font',S.opt,'font',FONTS.map(f=>[f,f]),loadFont),fSlider('Label size',S.opt,'labelScale',.6,2.2,.05,draw),fSlider('System dot size',S.opt,'dotScale',.5,2.5,.05,draw),
+   fSelect('Dot colour',S.opt,'dotMode',[['star','Star type'],['faction','Controlling faction'],['region','Region'],['pop','Inhabited']],draw)),
+  sec('Names & titles',t('Galaxy title','title'),t('Tagline / quote','tagline'),t('Route legend','legend'),t('Scale bar','scale'),t('Credit line','credit'),t('Region name tags','regionLabels'),t('Sector names','sectorLabels'),t('System names','systemNames'),
+   fSelect('System names shown',S.opt,'sysLabels',[['auto','All that fit'],['inhabited','Inhabited only'],['major','Capitals & major only'],['none','None']],draw),fSlider('Hide minor systems below importance',S.opt,'sysLabelMin',0,4,.1,draw),
+   t('Faction names','factionNames'),t('Object names (nebulae, singularities…)','objectNames'),t('Route names','routeNames')),
+  sec('Map layers',t('Background stars','stars'),t('Swirling dust','dust'),t('Galaxy body','body'),t('Region shading / bands','regionFill'),fSelect('Region style',S.opt,'regionStyle',[['shade','Shading'],['color','Colour bands']],draw),fSlider('Rim darkness',S.opt,'shadeMax',.05,.75,.01,draw,v=>Math.round(v*100)+'%'),t('Region borders','regionBorders'),t('Unknown regions','unknown'),t('Sector view (borders, names, colours)','sectorView'),t('Colour-coded sector fill','sectorFill'),fSlider('Sector fill strength',S.opt,'sectorFill',0,.5,.01,draw),t('Sector borders','sectorBorders'),t('Structure markers (stations, Dyson)','structures'),fSlider('Sector border strength',S.opt,'sectorOpacity',0,2.5,.1,draw),
+   t('Hyperlanes','lanes'),t('Trade routes','routes'),t('Systems','systems'),t('Sector capitals (rings)','capitals'),t('Nebulae & special objects','objects'),t('Wormhole links','wormholeLinks'),t('Faction territories','factions'),t('Tint controlled sectors','sectorTint')),
+  sec('Grid',t('Grid lines','grid'),t('Grid coordinates','gridLabels'),fSlider('Grid squares',S.opt,'gridCells',8,40,1,()=>{S.systems.forEach(()=>{});draw();renderInspector();}),h('label',{class:'ctl'},h('span',{class:'lbl'},'Light-years per square'),h('input',{type:'number',value:S.opt.lyPerSquare,min:1,oninput:e=>{S.opt.lyPerSquare=+e.target.value||1;draw();}})))];}
+
+/* ---- Export tab ---- */
+const EXP={scope:'full',size:4096,aspect:'1:1',detail:1300,fmt:'png',transparent:false,set:{full:true,political:false,regions:false,routes:false,terr:false,systems:false,objects:false}};
+const PRESETS={
+ full:{label:'Full map (as shown)',file:'map'},
+ political:{label:'Political map (territories & sectors, no background)',file:'political',cfg:{show:{stars:false,dust:false,objects:false,lanes:false,routes:false,legend:false,regionFill:false,regionBorders:false,regionLabels:false,sectorTint:true,factions:true,factionNames:true,systemNames:false,grid:false,gridLabels:false,body:true,wormholeLinks:false},opt:{dotMode:'faction'}}},
+ regions:{label:'Region map (bands & tags)',file:'regions',cfg:{show:{stars:false,dust:false,objects:false,lanes:false,routes:false,legend:false,factions:false,sectorTint:false,systemNames:false,sectorLabels:false,systems:false,grid:false,gridLabels:false,wormholeLinks:false},opt:{regionOpacity:.85}}},
+ routes:{label:'Trade-route map (lanes, routes, systems)',file:'routes',cfg:{show:{regionFill:false,regionBorders:false,regionLabels:false,factions:false,sectorTint:false,objects:false,sectorLabels:false,unknown:false,routeNames:true}}},
+ terr:{label:'Faction territories only (transparent)',file:'territories',cfg:{show:{stars:false,dust:false,body:false,grid:false,gridLabels:false,regionFill:false,regionBorders:false,regionLabels:false,unknown:false,sectorBorders:false,sectorLabels:false,objects:false,lanes:false,routes:false,systems:false,legend:false,title:false,tagline:false,scale:false,credit:false,factions:true,factionNames:true},transparent:true}},
+ systems:{label:'Systems & labels only (transparent)',file:'systems',cfg:{show:{stars:false,dust:false,body:false,grid:false,gridLabels:false,regionFill:false,regionBorders:false,regionLabels:false,unknown:false,sectorBorders:false,objects:false,lanes:false,routes:false,factions:false,legend:false,title:false,tagline:false,scale:false,credit:false},transparent:true}},
+ objects:{label:'Nebulae & special objects only (transparent)',file:'objects',cfg:{show:{stars:false,dust:false,body:false,grid:false,gridLabels:false,regionFill:false,regionBorders:false,regionLabels:false,unknown:false,sectorBorders:false,sectorLabels:false,lanes:false,routes:false,systems:false,factions:false,legend:false,title:false,tagline:false,scale:false,credit:false},transparent:true}}};
+function tabExport(){const prev=h('div',{id:'expPrev'});const status=h('div',{class:'note',id:'expStatus'});
+ const sizes=[1024,2048,3072,4096,6144,8192].map(v=>[v,v+' px wide'+(v>=8192?' (heavy)':'')]);
+ return[sec('Image',fSelect('Area',EXP,'scope',[['full','Whole galaxy (fitted)'],['view','Current view on screen']]),fSelect('Width',EXP,'size',sizes),fSelect('Aspect (whole galaxy)',EXP,'aspect',[['1:1','Square 1:1'],['4:3','Landscape 4:3'],['3:2','Landscape 3:2'],['16:9','Widescreen 16:9'],['3:4','Portrait 3:4'],['9:16','Tall 9:16']]),
+   fSelect('Label detail',EXP,'detail',[[900,'Compact — few labels'],[1300,'Standard'],[2000,'Detailed — many labels'],[3000,'Maximum — every name that fits']]),fSelect('Format',EXP,'fmt',[['png','PNG'],['jpeg','JPEG'],['webp','WebP']]),fCheck('Transparent background (PNG / WebP)',EXP,'transparent'),
+   h('div',{class:'note'},'Titles, legend, grid and every layer toggle follow your Display settings, so what you see is what you export.')),
+  sec('Export set',...Object.entries(PRESETS).map(([k,p])=>fCheck(p.label,EXP.set,k)),
+   h('div',{class:'btns'},btn('⭳ Export selected images',exportSelected,'pri'),btn('Export current view (quick)',()=>{const o=Object.assign({},EXP);exportOne(PRESETS.full,{scope:'view',size:o.size});},'sm')),status,prev),
+  sec('System sheet',h('div',{class:'note'},'Open any system (double-click it on the map) and use “Save system image” to export its orbital diagram.'))];}
+
+/* ---- Sectors tab ---- */
+function tabSectors(){const lst=h('div'),np={n:S.sectors.length};
+ const build=()=>{lst.innerHTML='';S.sectors.forEach((s,i)=>lst.append(h('div',{class:'item'+(SEL&&SEL.type==='sector'&&SEL.id===i?' sel':'')},
+  h('input',{type:'color',value:s.color||'#888888',oninput:e=>{s.color=e.target.value;draw();}}),h('input',{type:'text',value:s.name,oninput:e=>{s.name=e.target.value;draw();saveSoon();},onfocus:()=>select('sector',i,false)}),
+  h('span',{class:'meta'},s._n+' sys'),btn('⌖',()=>{select('sector',i);flyTo(s._cx,s._cy,1.2);},'sm','Locate'),btn('✕',()=>deleteSector(i),'sm dng','Delete sector (its area joins the nearest sectors)'))));};
+ build();
+ return[sec('How many sectors',h('div',{class:'note'},`The galaxy currently has ${S.sectors.length} sectors.`),fSlider('Number of sectors',np,'n',2,80,1),
+   h('div',{class:'btns'},btn('Re-divide galaxy into this many sectors',()=>{redivideSectors(np.n);toast(`Galaxy divided into ${S.sectors.length} sectors`);},'pri'),btn('Re-roll sector names',()=>{rerollNames('sectors');renderPanel();draw();})),
+   h('div',{class:'note'},'Re-dividing replaces the current sector layout (undo with Ctrl+Z).')),
+  sec('Draw a sector',h('div',{class:'note'},'Draw around any area of the map. A new sector is created from everything you enclose (taking that area from the sectors it overlaps) and every system inside belongs to it. Sectors left with no area disappear.'),
+   h('div',{class:'btns'},toolBtn('dsector','✏ Draw sector (lasso)'),toolBtn('dsectorpoly','⬠ Draw sector (polygon)'),toolBtn('select','✋ Pan / select')),
+   fCheck('Add the drawn area to the selected sector instead of making a new one',S.opt,'drawIntoSelected'),
+   h('div',{class:'btns'},btn('↶ Undo',undoSec,'sm'),btn('↷ Redo',redoSec,'sm'),btn('Re-colour sectors',()=>{colorSectors(true);draw();build();},'sm'))),
+  sec('Display',fCheck('Sector view (show sectors on the map)',S.show,'sectorView',draw),fCheck('Colour-coded sector fill',S.show,'sectorFill',draw),fSlider('Fill strength',S.opt,'sectorFill',0,.5,.01,draw),fCheck('Sector borders',S.show,'sectorBorders',draw),fCheck('Sector names',S.show,'sectorLabels',draw)),
+  sec('All sectors',lst)];}
+
+/* ================= SELECTION & INSPECTOR ================= */
+function select(type,id,fly){MSEL=null;SEL=type?{type,id}:null;renderInspector();draw();if(type==='route'&&window.refreshRouteUI&&TAB==='routes')window.refreshRouteUI();}
+function ownerName(o){const f=o?factionById(o):null;return f?f.name:'Independent / unclaimed';}
+function renderInspector(){const el=$('#inspector');if(S&&MSEL&&!SEL){renderBulkInspector(el);return;}if(!SEL||!S){el.style.display='none';return;}el.style.display='block';el.innerHTML='';
+ const head=t=>h('h4',null,t,h('button',{class:'btn sm',onclick:()=>select(null)},'✕'));
+ const kv=(...a)=>{const d=h('div',{class:'kv'});for(let i=0;i<a.length;i+=2)d.append(h('span',null,a[i]),h('span',null,a[i+1]));return d;};
+ if(SEL.type==='system'){const s=S.systems[SEL.id];if(!s){el.style.display='none';return;}const d=getD(s);
+  const own=h('select',{onchange:()=>{const v=own.value;if(v==='auto')delete s.ov;else if(v==='none')s.ov=null;else s.ov=+v;recomputeOwnership();if(window.onTerritoryChanged)window.onTerritoryChanged();renderInspector();draw();saveSoon();}},
+   h('option',{value:'auto'},'Auto — follows territory map'),h('option',{value:'none',selected:s.ov===null},'Independent (pinned)'),S.factions.map(f=>h('option',{value:f.id,selected:s.ov===f.id},'Pinned: '+f.name)));
+  el.append(head(s._cap?'★ Sector capital system':'Star system'),h('input',{type:'text',value:s.name,style:'font-size:15px;font-weight:600',oninput:e=>{s.name=e.target.value;draw();saveSoon();}}),
+   kv('Grid',gridCode(s.x,s.y),'Sector',h('a',{href:'#',style:'color:var(--acc)',onclick:e=>{e.preventDefault();select('sector',s._sec);}},S.sectors[s._sec].name),'Region',regName(s._reg),'Controlled by',ownerName(s._own),
+    'Stars',d.stars.map((st,i)=>STAR[st.t].n).join(' + '),'Planets',`${s._np} · ${s._nm} moons`,'Belts / fields',d.belts.length,'Population',fmtPop(s._pop),'Features',d.feats.join(', ')||'—'),
+   h('label',{class:'ctl'},h('span',{class:'lbl'},'Ownership'),own),
+   h('div',{class:'btns'},btn('Open system view',()=>openSystem(SEL.id),'pri'),btn('Route from here…',()=>{const r=mkRng(Math.floor(Math.random()*4e9));startPick('Click the destination system',b=>{const rt=newRoute(SEL.id,b,r);select('route',rt.id);TAB='routes';buildRail();renderPanel();draw();});},'sm')));}
+ else if(SEL.type==='sector'){const s=S.sectors[SEL.id];if(!s){el.style.display='none';return;}const f=factionById(S.activeFaction);let pop=0;S.systems.forEach(p=>{if(p._sec===SEL.id)pop+=p._pop;});
+  el.append(head('Sector'),h('input',{type:'text',value:s.name,style:'font-size:15px;font-weight:600',oninput:e=>{s.name=e.target.value;draw();saveSoon();}}),
+   kv('Region',regName(s._reg),'Systems',s._n,'Population',fmtPop(pop),'Controlled by',s._own?ownerName(s._own):`No majority (${Math.round((s._share||0)*100)}% top share)`),
+   h('div',{class:'row'},h('span',{class:'mut'},'Colour'),h('input',{type:'color',value:s.color||'#888888',oninput:e=>{s.color=e.target.value;draw();if(TAB==='sectors')saveSoon();}}),h('span',{style:'flex:1'}),btn('Delete sector',()=>deleteSector(SEL.id),'sm dng')),h('div',{class:'btns'},btn(f?`Give to ${f.name}`:'Give to active faction',()=>{if(!f)return toast('Create a faction first');pushHist();fillSector(SEL.id,f.id);scheduleTerr(true);if(window.onTerritoryChanged)window.onTerritoryChanged();renderInspector();},'sm'),
+    btn('Release',()=>{pushHist();fillSector(SEL.id,0);scheduleTerr(true);renderInspector();},'sm'),btn('Reset label',()=>{delete s.labelPos;draw();},'sm'),btn('Re-roll name',()=>{s.name=sectorName(S.params.nameStyle,mkRng(Math.floor(Math.random()*4e9)));renderInspector();draw();},'sm')));}
+ else if(SEL.type==='object'){const o=S.objects.find(q=>q.id===SEL.id);if(!o){el.style.display='none';return;}const K=OBJK[o.kind];
+  el.append(head(K.label),h('input',{type:'text',value:o.name,style:'font-size:15px;font-weight:600',oninput:e=>{o.name=e.target.value;draw();saveSoon();}}),
+   h('label',{class:'ctl'},h('span',{class:'lbl'},'Type'),h('select',{onchange:e=>{o.kind=e.target.value;o.color=OBJK[o.kind].cols[0];D.sprites.delete(o.id);renderInspector();draw();saveSoon();}},Object.entries(OBJK).map(([k,v])=>h('option',{value:k,selected:k===o.kind},v.label)))),
+   h('div',{class:'row'},h('span',{class:'mut'},'Colour'),h('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#888888',oninput:e=>{o.color=e.target.value;D.sprites.delete(o.id);draw();}})),
+   fSlider('Size',o,'r',6,200,1,()=>{D.sprites.delete(o.id);draw();}),kv('Grid',gridCode(o.x,o.y),'Region',regName(regionAt(o.x,o.y))),h('div',{class:'note'},'Drag it on the map to move it.'),
+   h('div',{class:'btns'},btn('Delete',()=>delObject(o.id),'sm dng')));}
+ else if(SEL.type==='route'){const r=S.routes.find(q=>q.id===SEL.id);if(!r){el.style.display='none';return;}
+  el.append(head('Route '+r.num),h('input',{type:'text',value:r.name,style:'font-size:15px;font-weight:600',oninput:e=>{r.name=e.target.value;draw();saveSoon();}}),
+   kv('Runs from',S.systems[r.from].name,'To',S.systems[r.to].name,'Length',routePath(r).length+' systems'),h('div',{class:'btns'},btn('Edit in Routes tab',()=>{TAB='routes';buildRail();renderPanel();},'sm')));}}
+
+/* ================= PICK MODE ================= */
+function startPick(msg,cb){TL.pick={cb};setTool('select');cvs.className='pick';const b=$('#banner');b.textContent=msg+'  ·  Esc to cancel';b.style.display='block';draw();}
+function endPick(){TL.pick=null;$('#banner').style.display='none';cvs.className=(TL.tool==='select')?'':'paint';draw();}
+
+/* ================= TOOLBAR ================= */
+function buildToolbar(){const tb=$('#toolbar');tb.innerHTML='';
+ const T=(id,label,title)=>h('button',{class:'tb','data-tool':id,title,onclick:()=>{setTool(id);const want=['dsector','dsectorpoly'].includes(id)?'sectors':['msel','mselpoly'].includes(id)?null:'factions';if(want&&id!=='select'&&TAB!==want){TAB=want;buildRail();renderPanel();}}},label);
+ const search=h('input',{type:'text',id:'search',placeholder:'Find system, sector, object…',autocomplete:'off'});const sg=h('div',{id:'sugg'});
+ const go=(t,id)=>{sg.style.display='none';search.value='';if(t==='system'){const s=S.systems[id];select('system',id);flyTo(s.x,s.y,3.2);}else if(t==='sector'){const s=S.sectors[id];select('sector',id);flyTo(s.x,s.y,1.2);}else if(t==='object'){const o=S.objects.find(q=>q.id===id);select('object',id);flyTo(o.x,o.y,1.8);}else if(t==='faction'){const tt=D.terr[id];if(tt&&tt.lab)flyTo(tt.lab.cx,tt.lab.cy,1);}};
+ const upd=()=>{const q=search.value.trim().toLowerCase();sg.innerHTML='';if(!q){sg.style.display='none';return;}const res=[];
+  S.systems.forEach((s,i)=>{if(s.name.toLowerCase().includes(q))res.push(['system',i,s.name,'system']);});S.sectors.forEach((s,i)=>{if(s.name.toLowerCase().includes(q))res.push(['sector',i,s.name,'sector']);});S.objects.forEach(o=>{if(o.name.toLowerCase().includes(q))res.push(['object',o.id,o.name,OBJK[o.kind].label]);});S.factions.forEach(f=>{if(f.name.toLowerCase().includes(q))res.push(['faction',f.id,f.name,'faction']);});
+  res.slice(0,9).forEach(r=>sg.append(h('div',{onclick:()=>go(r[0],r[1])},r[2],h('span',{class:'mut'},'  '+r[3]))));sg.style.display=res.length?'block':'none';sg._first=res[0];};
+ search.addEventListener('input',upd);search.addEventListener('keydown',e=>{if(e.key==='Enter'&&sg._first)go(sg._first[0],sg._first[1]);e.stopPropagation();});search.addEventListener('blur',()=>setTimeout(()=>sg.style.display='none',180));
+ tb.append(T('select','✋','Select / pan (V)'),T('brush','🖌','Brush (B)'),T('claim','🎯','Smart claim: draw an area, faction takes N connected systems (C)'),T('claimpoly','🎯⬠','Smart claim with polygon'),T('dsector','✏▦','Draw a new sector (lasso)'),T('dsectorpoly','⬠▦','Draw a new sector (polygon)'),T('msel','⬚','Multi-select systems: draw around them for bulk edits (M)'),T('mselpoly','⬠⬚','Multi-select with polygon'),T('lasso','➰','Lasso fill (L)'),T('polygon','⬠','Polygon fill (P)'),T('sector','▦','Whole sector (S)'),T('region','◎','Whole region (G)'),
+  h('button',{class:'tb','data-mode':'1',title:'Paint / erase (E)',onclick:()=>{TL.mode=TL.mode==='paint'?'erase':'paint';syncToolbar();draw();}},'Paint'),
+  h('input',{type:'range',min:8,max:160,value:TL.brush,title:'Brush size',oninput:e=>{TL.brush=+e.target.value;draw();}}),h('span',{class:'sep'}),
+  h('button',{class:'tb',title:'Undo (Ctrl+Z)',onclick:()=>{undoAny();}},'↶'),h('button',{class:'tb',title:'Redo',onclick:()=>{redoAny();}},'↷'),h('span',{class:'sep'}),
+  h('button',{class:'tb'+(S.show.sectorView?' on':''),id:'svbtn',title:'Show / hide sector view',onclick:e=>{S.show.sectorView=!S.show.sectorView;e.currentTarget.classList.toggle('on',S.show.sectorView);if(TAB==='display'||TAB==='sectors')renderPanel();draw();}},'▦ Sectors'),h('button',{class:'tb',title:'Fit galaxy',onclick:fitView},'⛶ Fit'),h('button',{class:'tb',onclick:()=>zoomBy(1.4)},'＋'),h('button',{class:'tb',onclick:()=>zoomBy(1/1.4)},'−'),h('span',{class:'sep'}),h('div',{style:'position:relative'},search,sg));
+ syncToolbar();}
+function zoomBy(f,cx,cy){cx=cx??cssW/2;cy=cy??cssH/2;const w=s2w(cx,cy);V.k=clamp(V.k*f,.14,60);V.x=w[0]-(cx-cssW/2)/V.k;V.y=w[1]-(cy-cssH/2)/V.k;draw();}
+
+/* ================= POINTER EVENTS ================= */
+const PTS=new Map();let DOWN=null,DRAG=null,PINCH=null,SPACE=false;
+const evPos=e=>{const r=cvs.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];};
+function hitSystem(p){let b=null,bd=1e9;for(const s of HIT.sys){const d=Math.hypot(s.x-p[0],s.y-p[1]);const th=Math.max(8,s.r+4);if(d<th&&d<bd){bd=d;b=s.i;}}return b;}
+function hitObject(p){let b=null,bd=1e9;for(const o of HIT.obj){const d=Math.hypot(o.x-p[0],o.y-p[1]);if(d<o.r&&d<bd){bd=d;b=o.id;}}return b;}
+function hitLabel(p){for(let i=HIT.lab.length-1;i>=0;i--){const l=HIT.lab[i];if(p[0]>=l.x0&&p[0]<=l.x1&&p[1]>=l.y0&&p[1]<=l.y1)return l;}return null;}
+function hitRoute(p){if(!S.show.routes)return null;for(const rt of S.routes){const path=routePath(rt);for(let i=0;i<path.length-1;i++){const a=S.systems[path[i]],b=S.systems[path[i+1]];const ax=(a.x-V.x)*V.k+cssW/2,ay=(a.y-V.y)*V.k+cssH/2,bx=(b.x-V.x)*V.k+cssW/2,by=(b.y-V.y)*V.k+cssH/2;const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy||1;const t=clamp(((p[0]-ax)*dx+(p[1]-ay)*dy)/l2,0,1);if(Math.hypot(ax+dx*t-p[0],ay+dy*t-p[1])<6)return rt.id;}}return null;}
+function hitSector(p){const w=s2w(p[0],p[1]);const th=Math.atan2(w[1],w[0]);if(Math.hypot(w[0],w[1])>samp(D.silh,th)*1.03)return null;const i=sectorAtWorld(w[0],w[1]);return i>=0?i:null;}
+function pinchInit(){const a=[...PTS.values()];PINCH={d:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),k:V.k};DRAG=null;DOWN=null;}
+cvs.addEventListener('pointerdown',e=>{cvs.setPointerCapture(e.pointerId);const p=evPos(e);PTS.set(e.pointerId,p);if(PTS.size===2){pinchInit();return;}
+ DOWN={p,btn:e.button,moved:0,x0:V.x,y0:V.y};DRAG=null;const w=s2w(p[0],p[1]);
+ if(e.button!==0||SPACE){DRAG={type:'pan'};return;}
+ if(TL.pick||TL.tool==='select'){const L=!TL.pick&&hitLabel(p);if(L){DRAG={type:'label',L};return;}const oid=!TL.pick&&hitObject(p);if(oid&&hitSystem(p)==null){DRAG={type:'obj',id:oid};return;}DRAG={type:'pan'};return;}
+ if(TL.tool==='brush'){pushHist();const f=S.activeFaction;if(TL.mode==='paint'&&!f){toast('Add or select a faction first');DRAG=null;return;}TL.painting=true;DRAG={type:'paint',last:w};stamp(w[0],w[1],TL.brush,TL.mode==='paint'?f:0);scheduleTerr();draw();return;}
+ if(LASSO_T.includes(TL.tool)){TL.lasso=[w];DRAG={type:'lasso'};return;}
+ DRAG={type:'click'};});
+cvs.addEventListener('pointermove',e=>{const p=evPos(e);PTS.set(e.pointerId,p);TL.cursor=p;
+ if(PTS.size===2&&PINCH){const a=[...PTS.values()];const d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);const cx=(a[0][0]+a[1][0])/2,cy=(a[0][1]+a[1][1])/2;const w=s2w(cx,cy);V.k=clamp(PINCH.k*d/PINCH.d,.14,60);V.x=w[0]-(cx-cssW/2)/V.k;V.y=w[1]-(cy-cssH/2)/V.k;draw();return;}
+ if(DOWN){const dx=p[0]-DOWN.p[0],dy=p[1]-DOWN.p[1];DOWN.moved=Math.max(DOWN.moved,Math.hypot(dx,dy));}
+ if(DRAG&&e.buttons){const w=s2w(p[0],p[1]);
+  if(DRAG.type==='pan'){V.x=DOWN.x0-(p[0]-DOWN.p[0])/V.k;V.y=DOWN.y0-(p[1]-DOWN.p[1])/V.k;cvs.style.cursor='grabbing';}
+  else if(DRAG.type==='label'&&DOWN.moved>3){const L=DRAG.L,t=L.kind==='region'?S.regions[L.id]:L.kind==='unknown'?S.unknown:L.kind==='sector'?S.sectors[L.id]:factionById(L.id);if(t)t.labelPos=[w[0],w[1]];}
+  else if(DRAG.type==='obj'&&DOWN.moved>3){const o=S.objects.find(q=>q.id===DRAG.id);if(o){o.x=w[0];o.y=w[1];select('object',o.id);}}
+  else if(DRAG.type==='paint'){strokeLine(DRAG.last[0],DRAG.last[1],w[0],w[1],TL.brush,TL.mode==='paint'?S.activeFaction:0);DRAG.last=w;scheduleTerr();}
+  else if(DRAG.type==='lasso'){const l=TL.lasso[TL.lasso.length-1];if(Math.hypot(w[0]-l[0],w[1]-l[1])>3/V.k)TL.lasso.push(w);}
+  draw();return;}
+ if(!e.buttons)hoverAt(p);else draw();});
+function endPtr(e){const p=evPos(e);PTS.delete(e.pointerId);cvs.style.cursor='';if(PINCH){if(PTS.size<2)PINCH=null;DOWN=null;DRAG=null;return;}if(!DOWN)return;
+ const click=DOWN.moved<4;const w=s2w(p[0],p[1]);const d=DRAG;DRAG=null;const dn=DOWN;DOWN=null;
+ if(d&&d.type==='paint'){TL.painting=false;scheduleTerr(true);if(window.onTerritoryChanged)window.onTerritoryChanged();return;}
+ if(d&&d.type==='lasso'){const pts=TL.lasso;TL.lasso=[];if(pts.length>2)applyShape(pts);draw();return;}
+ if(d&&(d.type==='label'||d.type==='obj')&&!click){saveSoon();return;}
+ if(!click||dn.btn!==0)return;
+ if(TL.pick){const i=hitSystem(p);if(i!=null){const cb=TL.pick.cb;endPick();cb(i);}return;}
+ switch(TL.tool){
+  case'select':{const L=hitLabel(p);if(L&&L.kind==='sector'){select('sector',L.id);return;}const si=hitSystem(p);if(si!=null)return select('system',si);const oi=hitObject(p);if(oi!=null)return select('object',oi);const ri=hitRoute(p);if(ri!=null)return select('route',ri);const se=hitSector(p);if(se!=null)return select('sector',se);select(null);return;}
+  case'polygon':case'claimpoly':case'dsectorpoly':case'mselpoly':{const f=S.activeFaction;if((TL.tool==='polygon'||TL.tool==='claimpoly')&&TL.mode==='paint'&&!f)return toast('Add or select a faction first');if(TL.poly.length>2){const a=w2s(TL.poly[0][0],TL.poly[0][1]);if(Math.hypot(a[0]-p[0],a[1]-p[1])<10){finishPolygon();return;}}TL.poly.push(w);draw();return;}
+  case'sector':{if(TL.mode==='paint'&&!S.activeFaction)return toast('Add or select a faction first');const si=sectorAtWorld(w[0],w[1]);if(si<0)return;pushHist();fillSector(si,TL.mode==='paint'?S.activeFaction:0);scheduleTerr(true);if(window.onTerritoryChanged)window.onTerritoryChanged();return;}
+  case'region':{if(TL.mode==='paint'&&!S.activeFaction)return toast('Add or select a faction first');const ri=regionAt(w[0],w[1]);if(ri<0&&!S.unknown.enabled)return;pushHist();fillRegion(ri,TL.mode==='paint'?S.activeFaction:0);scheduleTerr(true);if(window.onTerritoryChanged)window.onTerritoryChanged();return;}
+  case'place':{addObject(TL.place,[w[0],w[1]]);return;}}}
+cvs.addEventListener('pointerup',endPtr);cvs.addEventListener('pointercancel',endPtr);
+cvs.addEventListener('pointerleave',()=>{TL.cursor=null;hideTip();draw();});
+function finishPolygon(){const pts=TL.poly;TL.poly=[];if(pts.length>2){applyShape(pts);if(window.onTerritoryChanged)window.onTerritoryChanged();}draw();}
+cvs.addEventListener('dblclick',e=>{const p=evPos(e);if(POLY_T.includes(TL.tool)){TL.poly.pop();finishPolygon();return;}if(TL.tool==='select'&&!TL.pick){const i=hitSystem(p);if(i!=null){select('system',i);openSystem(i);}}});
+cvs.addEventListener('wheel',e=>{e.preventDefault();const p=evPos(e);zoomBy(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0013)),p[0],p[1]);},{passive:false});
+cvs.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ---- hover tooltip ---- */
+function hideTip(){$('#tip').style.display='none';HOVER=null;}
+function hoverAt(p){const tip=$('#tip');let nh=null;
+ if(TL.tool==='select'||TL.pick){const si=hitSystem(p);if(si!=null)nh={type:'system',id:si};else if(!TL.pick){const oi=hitObject(p);if(oi!=null)nh={type:'object',id:oi};}}
+ const changed=JSON.stringify(nh)!==JSON.stringify(HOVER);HOVER=nh;
+ if(nh){tip.innerHTML='';if(nh.type==='system'){const s=S.systems[nh.id];tip.append(h('b',null,s.name),h('br'),`${STAR[getD(s).stars[0].t].n}${getD(s).stars.length>1?' (+'+(getD(s).stars.length-1)+')':''}`,h('br'),`${regName(s._reg)} · ${S.sectors[s._sec].name}`,h('br'),`${s._np} planets · pop ${fmtPop(s._pop)}`,h('br'),h('span',{style:'color:'+(ownerColor(s)||'#8493b0')},ownerName(s._own)));}
+  else{const o=S.objects.find(q=>q.id===nh.id);tip.append(h('b',null,o.name),h('br'),OBJK[o.kind].label);}
+  tip.style.display='block';const r=cvs.getBoundingClientRect();tip.style.left=Math.min(p[0]+16,r.width-tip.offsetWidth-8)+'px';tip.style.top=Math.min(p[1]+16,r.height-tip.offsetHeight-8)+'px';}else tip.style.display='none';
+ if(changed||TL.tool==='brush'||TL.tool==='sector'||TL.tool==='region'||POLY_T.includes(TL.tool))draw();}
+
+/* ================= KEYBOARD ================= */
+window.addEventListener('keydown',e=>{const tag=(e.target.tagName||'').toLowerCase();const typing=tag==='input'&&e.target.type==='text'||tag==='textarea'||tag==='select';
+ if(e.key===' '&&!typing)SPACE=true;
+ if(e.key==='Escape'){if(!$('#modal').style.display||$('#modal').style.display==='none'){if(TL.pick)endPick();TL.poly=[];TL.lasso=[];if(TL.tool!=='select')setTool('select');else select(null);}else closeSystem();$('#lightbox').style.display='none';draw();return;}
+ if(typing)return;
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redoAny():undoAny();return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redoAny();return;}
+ if(e.key==='Enter'&&POLY_T.includes(TL.tool)){finishPolygon();return;}
+ if(e.ctrlKey||e.metaKey||e.altKey)return;const m={v:'select',b:'brush',l:'lasso',p:'polygon',s:'sector',g:'region',c:'claim',m:'msel'}[e.key.toLowerCase()];
+ if(m){setTool(m);if(m!=='select'&&TAB!=='factions'){TAB='factions';buildRail();renderPanel();}}if(e.key.toLowerCase()==='e'){TL.mode=TL.mode==='paint'?'erase':'paint';syncToolbar();draw();}
+ if(e.key==='0')fitView();});
+window.addEventListener('keyup',e=>{if(e.key===' ')SPACE=false;});
+function undoAny(){if(['dsector','dsectorpoly'].includes(TL.tool)||(TAB==='sectors'&&SHIST.undo.length&&!HIST.undo.length))undoSec();else undoT();}
+function redoAny(){if(['dsector','dsectorpoly'].includes(TL.tool))redoSec();else redoT();}
+
+/* ================= ARTIFICIAL STRUCTURES (manual only) + BULK EDITING ================= */
+const STATION_K={structure:'Orbital station (single structure)',ring:'Orbital ring station',mesh:'Orbital mesh station'};
+const STATION_SUF={structure:'Station',ring:'Ring',mesh:'Mesh'};
+const DYSON_K={swarm:'Dyson swarm',ring:'Dyson ring',sphere:'Dyson sphere'};
+const FIELD_OPTS={belt:'Asteroid belt',debris:'Debris field',dust:'Dust cloud',ring:'Ice ring',kuiper:'Icy belt',wreck:'Wreckage field'};
+const rsd=()=>Math.floor(Math.random()*1e6)+1;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function structStats(d){let st=0,dy=0;d.stars.forEach(x=>{if(x.dyson)dy++;});st+=(d.megas||[]).length;d.belts.forEach(b=>st+=(b.megas||[]).length);
+ d.planets.forEach(p=>{st+=(p.stations||[]).length+(p.megas||[]).length;(p.fields||[]).forEach(f=>st+=(f.megas||[]).length);p.moons.forEach(m=>{if(m.mega)st++;});});return{st,dy};}
+/* ---- names (automatic unless the user typed one) ---- */
+const dysonName=(s,i)=>{const st=getD(s).stars[i];return st.dyson.name||starLabel(s,i)+' '+DYSON_K[st.dyson.k];};
+function stationName(s,p,st){if(st.name)return st.name;const same=(p.stations||[]).filter(x=>x.k===st.k);return planetName(s,p)+' '+STATION_SUF[st.k]+(same.length>1?' '+roman(same.indexOf(st)+1):'');}
+function fieldNameP(s,p,f){if(f.name)return f.name;const same=(p.fields||[]).filter(x=>x.t===f.t);return planetName(s,p)+' '+(FIELD_OPTS[f.t]||f.t)+(same.length>1?' '+roman(same.indexOf(f)+1):'');}
+const megaNameStar=(s,m)=>{if(m.name)return m.name;const l=getD(s).megas;return s.name+' Megastation'+(l.length>1?' '+roman(l.indexOf(m)+1):'');};
+const megaNamePlanet=(s,p,m)=>{if(m.name)return m.name;return planetName(s,p)+' Megastation'+(p.megas.length>1?' '+roman(p.megas.indexOf(m)+1):'');};
+const megaNameMoon=(s,p,mo)=>(mo.mega&&mo.mega.name)||moonName(s,p,mo)+' Citadel';
+const megaNameAst=(s,hostName,list,m)=>m.name||hostName+' Rock Station'+(list.length>1?' '+roman(list.indexOf(m)+1):'');
+/* ---- primitive adders ---- */
+const addDyson=(s,i,k,pct)=>{getD(s).stars[i].dyson={k,pct:clamp(+pct||100,5,100),seed:rsd()};};
+const addStation=(p,k)=>{(p.stations=p.stations||[]).push({k,seed:rsd()});};
+const addPField=(p,t)=>{(p.fields=p.fields||[]).push({t,seed:rsd(),megas:[]});};
+const addPMega=p=>{(p.megas=p.megas||[]).push({seed:rsd()});};
+function newMoon(p){const m={t:pick(['barren','ice','dwarf','barren','lava','tundra']),pop:0,v:+Math.random().toFixed(2)};p.moons.push(m);return m;}
+function addMoonMega(p){let m=p.moons.find(x=>!x.mega);if(!m)m=newMoon(p);m.mega={};return m;}
+function starOrbit(d){const a=d.planets.map(p=>p.a).concat(d.belts.map(b=>b.a)).sort((x,y)=>x-y);if(!a.length)return .6;const g=Math.floor(Math.random()*(a.length+1));return +(g>=a.length?a[a.length-1]*1.35:g===0?a[0]*.7:Math.sqrt(a[g-1]*a[g])).toFixed(3);}
+const addSField=(d,t)=>{d.belts.push({t,a:starOrbit(d),seed:rsd(),megas:[]});};
+const addSMega=d=>{(d.megas=d.megas||[]).push({a:starOrbit(d),seed:rsd()});};
+function addAstMega(d){const hosts=[];d.belts.forEach(b=>hosts.push(b));d.planets.forEach(p=>(p.fields||[]).forEach(f=>{if(['belt','kuiper','ring','debris','wreck'].includes(f.t))hosts.push(f);}));let h2=hosts.length?pick(hosts):null;if(!h2){addSField(d,'belt');h2=d.belts[d.belts.length-1];}(h2.megas=h2.megas||[]).push({seed:rsd()});return h2;}
+function newPlanet(d){const last=d.planets.length?d.planets[d.planets.length-1].a:.3,a=+(last*(1.4+Math.random()*.5)).toFixed(3),t=pick(Object.keys(PT).filter(k=>k!=='shattered'&&k!=='ecum')),P=PT[t];
+ const p={t,a,sz:+(P.sz[0]+Math.random()*(P.sz[1]-P.sz[0])).toFixed(2),v:+Math.random().toFixed(2),moons:[],ring:false,pop:0};d.planets.push(p);return p;}
+
+/* ---- bulk engine ---- */
+const BULK_OPS=[['dyson','Dyson swarm / ring / sphere around stars'],['station','Orbital station around planets'],['pfield','Asteroid belt / debris field around planets'],['sfield','Asteroid belt / debris field orbiting the star'],
+ ['mega_p','Mega station (purpose-built) orbiting planets'],['mega_s','Mega station (purpose-built) orbiting the star'],['mega_moon','Mega station — hollowed-out moon'],['mega_ast','Mega station — converted asteroid in a belt'],['moon','Moons on planets'],['planet','Planets in systems'],['remove','Remove structures…']];
+const BULK={op:'station',type:'structure',pct:100,filter:'any',stars:'primary',mode:'all',n:5,count:1,ftype:'belt',rm:'stations'};
+const PFILTERS=[['any','Any planet'],['inhabited','Inhabited'],['uninhabited','Uninhabited'],['gas','Gas giants'],['ice','Ice giants'],['rocky','Rocky / terrestrial'],['hab','Habitable types (temperate, ocean, jungle)'],['moons','Planets that have moons'],['ringed','Ringed planets']];
+function planetPass(p){switch(BULK.filter){case'inhabited':return p.pop>0||p.moons.some(m=>m.pop>0);case'uninhabited':return!(p.pop>0);case'gas':return p.t==='gas';case'ice':return p.t==='icegiant';case'rocky':return!['gas','icegiant'].includes(p.t);case'hab':return['terran','ocean','jungle'].includes(p.t);case'moons':return p.moons.length>0;case'ringed':return!!p.ring;}return true;}
+function collectTargets(ctx){if(ctx.sv){const s=ctx.s;return{systems:[{s}],planets:ctx.planets.map(p=>({s,p})),stars:ctx.stars.map(i=>({s,i})),belts:ctx.belts.map(b=>({s,b}))};}
+ const o={systems:[],planets:[],stars:[],belts:[]};for(const i of ctx.systems){const s=S.systems[i],d=getD(s);o.systems.push({s});d.planets.forEach(p=>o.planets.push({s,p}));d.stars.forEach((st,k)=>o.stars.push({s,i:k}));d.belts.forEach(b=>o.belts.push({s,b}));}return o;}
+function bulkTargets(ctx){const T=collectTargets(ctx),op=BULK.op;
+ if(op==='dyson')return T.stars.filter(t=>ctx.sv||BULK.stars==='all'||t.i===0);
+ if(['station','pfield','mega_p','moon'].includes(op))return T.planets.filter(t=>planetPass(t.p));
+ if(op==='mega_moon')return T.planets.filter(t=>planetPass(t.p));
+ if(op==='mega_ast')return(ctx.sv&&T.belts.length)?T.belts:T.systems;
+ return T.systems;}
+function applyBulk(ctx){const tg=bulkTargets(ctx),op=BULK.op;if(op==='remove')return removeBulk(ctx);if(!tg.length){toast('Nothing eligible in the selection');return 0;}
+ let chosen=tg;if(BULK.mode==='random'){const n=Math.max(1,Math.round(+BULK.n||1)),sh=tg.slice().sort(()=>Math.random()-.5);chosen=sh.slice(0,n);while(chosen.length<n)chosen.push(pick(tg));}
+ const touched=new Set();let made=0;
+ for(const t of chosen){const s=t.s,d=getD(s);markEdited(s);touched.add(s);const reps=(op==='moon'||op==='planet')?Math.max(1,Math.round(+BULK.count||1)):1;
+  for(let r=0;r<reps;r++){switch(op){
+   case'dyson':addDyson(s,t.i,BULK.type,BULK.pct);break;case'station':addStation(t.p,BULK.type);break;case'pfield':addPField(t.p,BULK.ftype);break;case'sfield':addSField(d,BULK.ftype);break;
+   case'mega_p':addPMega(t.p);break;case'mega_s':addSMega(d);break;case'mega_moon':addMoonMega(t.p);break;
+   case'mega_ast':if(t.b){(t.b.megas=t.b.megas||[]).push({seed:rsd()});}else addAstMega(d);break;
+   case'moon':newMoon(t.p);break;case'planet':newPlanet(d);break;}made++;}}
+ touched.forEach(s=>{d_sort(getD(s));sysStats(s);});draw();saveSoon();toast(`Added ${made} × ${BULK_OPS.find(o=>o[0]===op)[1].toLowerCase()} across ${touched.size} system${touched.size>1?'s':''}${BULK.mode==='random'?' (random spread)':''}`,4000);return made;}
+function removeBulk(ctx){const T=collectTargets(ctx),touched=new Set();let n=0;const rm=BULK.rm,all=rm==='all';
+ const sysSet=new Set(T.systems.map(t=>t.s));
+ for(const s of sysSet){const d=getD(s);markEdited(s);touched.add(s);
+  if(all||rm==='dysons')d.stars.forEach(st=>{if(st.dyson){delete st.dyson;n++;}});
+  if(all||rm==='megas'){n+=(d.megas||[]).length;d.megas=[];d.belts.forEach(b=>{n+=(b.megas||[]).length;b.megas=[];});}
+  d.planets.forEach(p=>{if(all||rm==='stations'){n+=(p.stations||[]).length;p.stations=[];}if(all||rm==='megas'){n+=(p.megas||[]).length;p.megas=[];p.moons.forEach(m=>{if(m.mega){delete m.mega;n++;}});(p.fields||[]).forEach(f=>{n+=(f.megas||[]).length;f.megas=[];});}if(all||rm==='fields'){n+=(p.fields||[]).length;p.fields=[];}});}
+ touched.forEach(s=>sysStats(s));draw();saveSoon();toast(`Removed ${n} item${n===1?'':'s'}`,3000);return n;}
+function bulkPanel(getCtx,onDone){const box=h('div',{class:'grp'}),body=h('div'),info=h('div',{class:'note'});
+ const refresh=()=>{const ctx=getCtx();if(BULK.op==='remove'){info.textContent='Removes the chosen kind from every system in the selection.';return;}info.textContent=`Eligible targets: ${bulkTargets(ctx).length}`;};
+ const rebuild=()=>{body.innerHTML='';const op=BULK.op,ctx0=getCtx();
+  const ops=ctx0.sv?BULK_OPS:BULK_OPS;
+  body.append(h('label',{class:'ctl'},h('span',{class:'lbl'},'Add / do'),h('select',{onchange:e=>{BULK.op=e.target.value;rebuild();}},ops.map(([k,l])=>h('option',{value:k,selected:k===op},l)))));
+  if(op==='dyson'){body.append(fSelect('Type',BULK,'type',Object.entries(DYSON_K),refresh),fSlider('Completion',BULK,'pct',5,100,5,null,v=>v+'%'));if(!ctx0.sv)body.append(fSelect('Which stars',BULK,'stars',[['primary','Primary star only'],['all','Every star']],refresh));if(!DYSON_K[BULK.type])BULK.type='swarm';}
+  if(op==='station'){if(!STATION_K[BULK.type])BULK.type='structure';body.append(fSelect('Station type',BULK,'type',Object.entries(STATION_K)));}
+  if(op==='pfield'||op==='sfield'){if(!FIELD_OPTS[BULK.ftype])BULK.ftype='belt';body.append(fSelect('Kind',BULK,'ftype',Object.entries(FIELD_OPTS)));}
+  if(['dyson','station','pfield','mega_p','mega_moon','moon'].includes(op)&&op!=='dyson')body.append(fSelect('Only planets that are',BULK,'filter',PFILTERS,refresh));
+  if(op==='moon'||op==='planet')body.append(fSlider(op==='moon'?'Moons per target':'Planets per system',BULK,'count',1,8,1));
+  if(op==='remove')body.append(fSelect('Remove',BULK,'rm',[['stations','All orbital stations'],['dysons','All Dyson structures'],['megas','All mega stations'],['fields','All belts / debris fields around planets'],['all','Everything above']],null));
+  if(op!=='remove'){body.append(fSelect('Apply to',BULK,'mode',[['all','Every eligible target'],['random','A set number, spread randomly']],rebuild));if(BULK.mode==='random')body.append(h('label',{class:'ctl'},h('span',{class:'lbl'},'How many in total'),h('input',{type:'number',min:1,value:BULK.n,oninput:e=>{BULK.n=Math.max(1,+e.target.value||1);}})));}
+  body.append(info,h('div',{class:'btns'},btn(op==='remove'?'Remove':'Apply',()=>{applyBulk(getCtx());refresh();onDone&&onDone();},'pri')));refresh();};
+ rebuild();box.append(h('div',{class:'mut',style:'font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px'},'Bulk edit selection'),body);return box;}
+/* ---- map multi-select ---- */
+function multiSelect(pts){const ids=[];S.systems.forEach((s,i)=>{if(pip(pts,s.x,s.y))ids.push(i);});SEL=null;MSEL=ids.length?{systems:ids}:null;renderInspector();draw();if(!ids.length)toast('No systems inside that area');}
+function renderBulkInspector(el){el.style.display='block';el.innerHTML='';const ids=MSEL.systems;let pl=0,st=0,dy=0,pop=0;ids.forEach(i=>{const s=S.systems[i];pl+=s._np;st+=s._st||0;dy+=s._dy||0;pop+=s._pop||0;});
+ el.append(h('h4',null,`${ids.length} systems selected`,h('button',{class:'btn sm',onclick:()=>{MSEL=null;renderInspector();draw();}},'✕')),
+  h('div',{class:'kv'},h('span',null,'Planets'),h('span',null,pl),h('span',null,'Population'),h('span',null,fmtPop(pop)),h('span',null,'Stations / megas'),h('span',null,st),h('span',null,'Dyson structures'),h('span',null,dy)),
+  bulkPanel(()=>({systems:MSEL?MSEL.systems:[]}),()=>renderBulkInspector(el)),
+  h('div',{class:'note'},'Tip: draw again with ⬚ to change the selection. Esc clears it.'));}
+
+/* ================= SYSTEM VIEW (orbital diagram + editor) ================= */
+const SV={i:-1,sel:null,raf:0,items:[],t:0,info:null,multi:{planets:new Set(),stars:new Set(),belts:new Set()},lassoMode:false,lasso:null};
+const SYS=()=>S.systems[SV.i];
+const svMultiCount=()=>SV.multi.planets.size+SV.multi.stars.size+SV.multi.belts.size;
+function openSystem(i){SV.i=i;SV.sel=null;SV.lassoMode=false;SV.lasso=null;SV.multi={planets:new Set(),stars:new Set(),belts:new Set()};const s=S.systems[i];$('#smName').value=s.name;$('#modal').style.display='flex';svSide();svInfo();cancelAnimationFrame(SV.raf);SV.raf=requestAnimationFrame(svLoop);}
+function closeSystem(){$('#modal').style.display='none';cancelAnimationFrame(SV.raf);SV.raf=0;renderInspector();if(TAB==='names')renderPanel();draw();}
+function svLoop(ts){if($('#modal').style.display==='none')return;SV.t=ts/1000;const cv=$('#smCanvas'),r=cv.parentElement.getBoundingClientRect(),dp=Math.min(window.devicePixelRatio||1,2);
+ if(cv.width!==Math.round(r.width*dp)||cv.height!==Math.round(r.height*dp)){cv.width=Math.round(r.width*dp);cv.height=Math.round(r.height*dp);}svRender(cv.getContext('2d'),r.width,r.height,dp,SV.t,true);SV.raf=requestAnimationFrame(svLoop);}
+function svInfo(){const s=SYS();if(!s)return;$('#smSub').textContent=`${regName(s._reg)} · ${S.sectors[s._sec].name} · ${gridCode(s.x,s.y)} · ${s._np} planets · pop ${fmtPop(s._pop)}${s._st||s._dy?` · ${s._st||0} stations, ${s._dy||0} Dyson`:''}`;}
+const starR=st=>clamp(7+Math.log10(1+STAR[st.t].r*3)*14,6,36);
+
+/* ---- drawing primitives ---- */
+function drawStar(c,x,y,r,st,t){const S0=STAR[st.t];
+ if(st.t==='BH'){const g=c.createRadialGradient(x,y,r*.8,x,y,r*4);g.addColorStop(0,'rgba(255,160,60,.35)');g.addColorStop(1,'rgba(255,160,60,0)');c.fillStyle=g;c.fillRect(x-r*4,y-r*4,r*8,r*8);c.save();c.translate(x,y);c.rotate(-.3);c.strokeStyle='#ffb25a';c.lineWidth=r*.35;c.beginPath();c.ellipse(0,0,r*2.4,r*.7,0,0,TAU);c.stroke();c.strokeStyle='rgba(255,230,190,.8)';c.lineWidth=1;c.stroke();c.restore();c.fillStyle='#000';c.beginPath();c.arc(x,y,r*.9,0,TAU);c.fill();c.strokeStyle='#fff';c.lineWidth=1;c.stroke();return;}
+ const gr=c.createRadialGradient(x,y,r*.4,x,y,r*3.6);gr.addColorStop(0,rgba(S0.c,.55));gr.addColorStop(1,rgba(S0.c,0));c.fillStyle=gr;c.fillRect(x-r*3.6,y-r*3.6,r*7.2,r*7.2);
+ if(st.t==='PU'||st.t==='NS'){c.strokeStyle=rgba(S0.c,.55);c.lineWidth=2;const a=t*(st.t==='PU'?3:.5);c.beginPath();c.moveTo(x-Math.cos(a)*r*9,y-Math.sin(a)*r*9);c.lineTo(x+Math.cos(a)*r*9,y+Math.sin(a)*r*9);c.stroke();}
+ const b=c.createRadialGradient(x-r*.25,y-r*.25,r*.1,x,y,r);b.addColorStop(0,'#fff');b.addColorStop(.45,S0.c);b.addColorStop(1,mixHex(S0.c,'#000000',.35));c.fillStyle=b;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();}
+function drawDyson(c,x,y,r,dy,t){const R0=r*2.2+8,pct=(dy.pct??100)/100,rr=mkRng(dy.seed||1);
+ if(dy.k==='swarm'){const n=Math.round(50+300*pct);c.fillStyle='#ffc45c';for(let i=0;i<n;i++){const L=i%4,ang=i*2.39996+t*(.16+L*.05),ex=R0*(1+.07*L),ey=ex*[.38,.62,.85,1][L],tilt=L*.8+(rr()*.2);const px=Math.cos(ang)*ex,py=Math.sin(ang)*ey;c.fillRect(x+px*Math.cos(tilt)-py*Math.sin(tilt)-.8,y+px*Math.sin(tilt)+py*Math.cos(tilt)-.8,1.7,1.7);}
+  c.strokeStyle='rgba(255,196,92,.12)';c.lineWidth=1;for(let L=0;L<4;L++){c.save();c.translate(x,y);c.rotate(L*.8);c.beginPath();c.ellipse(0,0,R0*(1+.07*L),R0*(1+.07*L)*[.38,.62,.85,1][L],0,0,TAU);c.stroke();c.restore();}}
+ else if(dy.k==='ring'){const a0=t*.05;c.lineCap='butt';c.strokeStyle='#8a5f22';c.lineWidth=9;c.beginPath();c.arc(x,y,R0,a0,a0+TAU*pct);c.stroke();c.strokeStyle='#e0aa4a';c.lineWidth=5;c.stroke();c.strokeStyle='rgba(60,30,0,.7)';c.lineWidth=1;c.setLineDash([1,6]);c.stroke();c.setLineDash([]);c.strokeStyle='rgba(255,230,160,.9)';c.lineWidth=1;c.beginPath();c.arc(x,y,R0+4.5,a0,a0+TAU*pct);c.stroke();}
+ else{const g=c.createRadialGradient(x,y,R0*.55,x,y,R0);g.addColorStop(0,'rgba(60,35,5,.15)');g.addColorStop(1,'rgba(140,90,20,.42)');c.fillStyle=g;c.beginPath();c.arc(x,y,R0,0,TAU);c.fill();c.strokeStyle=`rgba(255,184,74,${.3+.5*pct})`;c.lineWidth=1;
+  for(const la of[-60,-30,0,30,60]){const ly=Math.sin(la*RAD)*R0,lr=Math.cos(la*RAD)*R0;c.beginPath();c.ellipse(x,y+ly,lr,lr*.16,0,0,TAU);c.stroke();}
+  const rm=mkRng(dy.seed||1);for(let k=0;k<8;k++){const a=k*Math.PI/8+t*.04;if(rm()>Math.pow(pct,.6)+.05)continue;c.beginPath();c.ellipse(x,y,R0*Math.abs(Math.cos(a)),R0,0,0,TAU);c.stroke();}
+  c.strokeStyle='#ffb84a';c.lineWidth=1.8;c.beginPath();c.arc(x,y,R0,0,TAU);c.stroke();}
+ return R0;}
+function drawPlanet(c,x,y,r,p,lx,ly){const P=PT[p.t]||PT.barren,c1=mixHex(P.c1,P.c2,p.v*.5),c2=P.c2;
+ if(p.ring){c.save();c.translate(x,y);c.rotate(-.35);c.strokeStyle='rgba(220,200,160,.55)';c.lineWidth=Math.max(2,r*.3);c.beginPath();c.ellipse(0,0,r*1.9,r*.5,0,Math.PI,TAU);c.stroke();c.restore();}
+ c.save();c.beginPath();c.arc(x,y,r,0,TAU);c.clip();const d=Math.hypot(lx,ly)||1,ux=lx/d,uy=ly/d;const g=c.createRadialGradient(x+ux*r*.5,y+uy*r*.5,r*.1,x+ux*r*.3,y+uy*r*.3,r*1.5);g.addColorStop(0,c1);g.addColorStop(.55,c2);g.addColorStop(1,'#05070c');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
+ if(p.t==='gas'||p.t==='icegiant'){for(let i=-3;i<=3;i++){c.fillStyle=i%2?'#ffffff':'#000000';c.globalAlpha=.12;c.fillRect(x-r,y+i*r*.26-r*.07,r*2,r*.14);}c.globalAlpha=1;}
+ if(p.t==='ecum'||p.pop>0){c.fillStyle='rgba(255,226,140,.9)';const rr=mkRng(Math.floor(p.v*1e4)+7);for(let i=0;i<(p.t==='ecum'?14:5);i++){const a=rr()*TAU,dd=Math.sqrt(rr())*r*.8;const px=x+Math.cos(a)*dd,py=y+Math.sin(a)*dd;if((px-x)*ux+(py-y)*uy<0)c.fillRect(px,py,1.3,1.3);}}
+ c.restore();
+ if(['terran','ocean','jungle','toxic','tundra'].includes(p.t)){c.strokeStyle=p.t==='toxic'?'rgba(210,230,90,.35)':'rgba(130,190,255,.4)';c.lineWidth=1.6;c.beginPath();c.arc(x,y,r+1.2,0,TAU);c.stroke();}
+ if(p.ring){c.save();c.translate(x,y);c.rotate(-.35);c.strokeStyle='rgba(235,215,170,.8)';c.lineWidth=Math.max(2,r*.3);c.beginPath();c.ellipse(0,0,r*1.9,r*.5,0,0,Math.PI);c.stroke();c.restore();}}
+function drawStructStation(c,x,y,a){c.save();c.translate(x,y);c.rotate(a);c.fillStyle='#4c82e0';c.fillRect(-9,-1.2,5,2.4);c.fillRect(4,-1.2,5,2.4);c.fillStyle='#d9e0ec';c.fillRect(-3.2,-2.3,6.4,4.6);c.fillStyle='#ffd36b';c.fillRect(-.8,-.8,1.6,1.6);c.restore();}
+function drawRingHalf(c,x,y,rx,back){c.save();c.translate(x,y);c.rotate(-.5);c.strokeStyle=back?'rgba(140,160,190,.6)':'rgba(220,229,242,.97)';c.lineWidth=back?2:3;c.beginPath();c.ellipse(0,0,rx,rx*.32,0,back?Math.PI:0,back?TAU:Math.PI);c.stroke();
+ if(!back){c.setLineDash([1.5,4]);c.strokeStyle='#ffe28a';c.lineWidth=1;c.beginPath();c.ellipse(0,0,rx,rx*.32,0,0,Math.PI);c.stroke();c.setLineDash([]);}c.restore();}
+function drawMesh(c,x,y,R,t,seed){const r=mkRng(seed||1),N=9,pts=[];for(let i=0;i<N;i++){const a=i*TAU/N+t*.07+r()*.4,rr=R*(.8+r()*.35);pts.push([x+Math.cos(a)*rr,y+Math.sin(a)*rr*.88]);}
+ c.strokeStyle='rgba(120,220,255,.6)';c.lineWidth=.8;c.beginPath();for(let i=0;i<N;i++){c.moveTo(pts[i][0],pts[i][1]);c.lineTo(pts[(i+1)%N][0],pts[(i+1)%N][1]);c.moveTo(pts[i][0],pts[i][1]);c.lineTo(pts[(i+3)%N][0],pts[(i+3)%N][1]);}c.stroke();
+ c.fillStyle='#c4f4ff';for(const p of pts)c.fillRect(p[0]-1.6,p[1]-1.6,3.2,3.2);}
+function drawMega(c,x,y,r,t){c.save();c.translate(x,y);c.rotate(t*.25);c.strokeStyle='#cfd8e6';c.lineWidth=2.4;c.beginPath();c.arc(0,0,r,0,TAU);c.stroke();c.lineWidth=1.2;c.beginPath();for(let i=0;i<6;i++){c.moveTo(0,0);c.lineTo(Math.cos(i*TAU/6)*r,Math.sin(i*TAU/6)*r);}c.stroke();
+ c.fillStyle='#8aa0c0';c.beginPath();c.arc(0,0,r*.35,0,TAU);c.fill();c.fillStyle='#ffe28a';for(let i=0;i<14;i++)c.fillRect(Math.cos(i*TAU/14)*r-.7,Math.sin(i*TAU/14)*r-.7,1.4,1.4);c.restore();}
+function drawHollowMoon(c,x,y,r,mo){const MP=PT[mo.t]||PT.barren;c.fillStyle=mixHex(MP.c1,MP.c2,.4);c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.fillStyle='#05070c';c.beginPath();c.ellipse(x,y,r*.6,r*.34,.4,0,TAU);c.fill();c.strokeStyle='#6fe3ff';c.lineWidth=1;c.setLineDash([1.2,2]);c.beginPath();c.arc(x,y,r+1.6,0,TAU);c.stroke();c.setLineDash([]);c.fillStyle='#ffe28a';c.fillRect(x-r*.3,y-.6,1.4,1.4);c.fillRect(x+r*.1,y+r*.1,1.4,1.4);}
+function drawAstMega(c,x,y,t){c.save();c.translate(x,y);c.fillStyle='#8c857a';c.beginPath();for(let i=0;i<7;i++){const a=i*TAU/7,rr=5+((i*37)%5)*.7;i?c.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):c.moveTo(Math.cos(a)*rr,Math.sin(a)*rr);}c.closePath();c.fill();c.strokeStyle='#6fe3ff';c.lineWidth=1.1;c.beginPath();c.arc(0,0,8,0,TAU);c.stroke();c.fillStyle='#ffe28a';c.fillRect(-1,-1,2,2);c.restore();}
+function drawField(c,cx,cy,R,wide,kind,seed,rot,count){const r=mkRng(seed||1),col={belt:'#9a9387',debris:'#c0aa90',kuiper:'#a9cfe6',dust:'#8fa0c8',wreck:'#a8b0bc',ring:'#e8e2cf'}[kind]||'#999';
+ for(let j=0;j<count;j++){const a=r()*TAU+rot,rr=R+(r()+r()-1)*wide,x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr;if(kind==='dust'){c.fillStyle=rgba(col,.08);c.beginPath();c.arc(x,y,3+r()*5,0,TAU);c.fill();}else{c.fillStyle=col;c.globalAlpha=.4+r()*.6;const sz=kind==='debris'?1+r()*2.2:.7+r()*1.1;c.fillRect(x,y,sz,sz);}}c.globalAlpha=1;
+ if(kind==='wreck'){c.fillStyle='#fff';for(let j=0;j<5;j++){const a=r()*TAU+rot,rr=R+(r()-.5)*wide;c.fillRect(cx+Math.cos(a)*rr-1.2,cy+Math.sin(a)*rr-1.2,2.4,2.4);}}}
+
+/* ---- main renderer ---- */
+function svRender(c,W,H,pr,t,live){const s=SYS();if(!s)return;const d=getD(s);c.setTransform(pr,0,0,pr,0,0);c.fillStyle='#02040a';c.fillRect(0,0,W,H);
+ const bg=c.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.65);bg.addColorStop(0,'#0c1830');bg.addColorStop(1,'#02040a');c.fillStyle=bg;c.fillRect(0,0,W,H);
+ const rs=mkRng(s.seed);for(let i=0;i<220;i++){c.globalAlpha=rs.range(.15,.8);c.fillStyle='#cfe0ff';c.fillRect(rs()*W,rs()*H,rs()<.9?1:1.8,rs()<.9?1:1.8);}c.globalAlpha=1;
+ const capH=live?0:70,cx=W/2,cy=(H+capH)/2,maxR=Math.min(W,H-capH)/2-36;const items=[];const font=(px,w)=>`${w||400} ${px}px system-ui,sans-serif`;
+ const n=d.stars.length,sr=d.stars.map(starR),ext=d.stars.map((st,i)=>st.dyson?sr[i]*2.2+10:sr[i]);let inner=ext[0]+38;
+ const sp=[];if(n===1)sp.push([cx,cy]);else{const sep=ext[0]+ext[1]+18,a=t*.35,m0=ext[1]/(ext[0]+ext[1]);sp.push([cx+Math.cos(a)*sep*m0,cy+Math.sin(a)*sep*m0]);sp.push([cx-Math.cos(a)*sep*(1-m0),cy-Math.sin(a)*sep*(1-m0)]);inner=sep+Math.max(ext[0],ext[1])+30;}
+ if(n>=3){const a=t*.05+1;sp.push([cx+Math.cos(a)*maxR*.97,cy+Math.sin(a)*maxR*.97]);}
+ const orb=[...d.planets.map((p,pi)=>({k:'p',a:p.a,p,pi})),...d.belts.map((b,bi)=>({k:'b',a:b.a,b,bi})),...(d.megas||[]).map((m,mi)=>({k:'m',a:m.a,m,mi}))].sort((x,y)=>x.a-y.a);
+ const step=Math.min(86,(maxR*(n>=3?.93:1)-inner)/Math.max(orb.length,1));
+ c.strokeStyle='rgba(150,180,230,.13)';c.lineWidth=1;orb.forEach((o,i)=>{c.beginPath();c.arc(cx,cy,inner+step*(i+.5),0,TAU);c.stroke();});
+ const lbl=(txt,x,y,col)=>{c.fillStyle=col||'rgba(200,215,240,.8)';c.font=font(11);c.textAlign='center';c.fillText(txt,x,y);};
+ // belts + asteroid stations
+ orb.forEach((o,i)=>{if(o.k!=='b')return;const R0=inner+step*(i+.5),b=o.b,rot=t*.02/(1+i*.3),wide=step*(b.t==='ring'?.12:.3);
+  drawField(c,cx,cy,R0,wide,b.t,b.seed,rot,{belt:300,debris:140,kuiper:260,dust:110,wreck:160,ring:240}[b.t]||200);
+  items.push({k:'belt',ref:b,key:'b'+o.bi,cx,cy,ring:R0,w:Math.max(10,wide*1.1)});
+  (b.megas||[]).forEach((m,mi)=>{const a=((m.seed||1)*.618%1)*TAU+rot*3,x=cx+Math.cos(a)*R0,y=cy+Math.sin(a)*R0;drawAstMega(c,x,y,t);items.push({k:'astmega',ref:m,key:'b'+o.bi,x,y,r:11});lbl(megaNameAst(s,beltName(s,b),b.megas,m),x,y-13,'#9fe8ff');});
+  const la=-Math.PI/2-.6;c.fillStyle='rgba(200,215,240,.75)';c.font=font(11);c.textAlign='left';c.fillText(beltName(s,b),cx+Math.cos(la)*R0+6,cy+Math.sin(la)*R0);});
+ // star-orbit mega stations
+ orb.forEach((o,i)=>{if(o.k!=='m')return;const R0=inner+step*(i+.5),a=((o.m.seed||1)*.618%1)*TAU+t*.12/(1+i*.3),x=cx+Math.cos(a)*R0,y=cy+Math.sin(a)*R0;drawMega(c,x,y,11,t);items.push({k:'smega',ref:o.m,key:'m'+o.mi,x,y,r:15});lbl(megaNameStar(s,o.m),x,y+25);});
+ // stars + Dyson structures
+ d.stars.forEach((st,i)=>{drawStar(c,sp[i][0],sp[i][1],sr[i],st,t);items.push({k:'star',ref:st,i,key:'star'+i,x:sp[i][0],y:sp[i][1],r:sr[i]+6});
+  if(st.dyson){const R0=drawDyson(c,sp[i][0],sp[i][1],sr[i],st.dyson,t);items.push({k:'dyson',ref:st,i,key:'star'+i,cx:sp[i][0],cy:sp[i][1],ring:R0,w:8});lbl(dysonName(s,i),sp[i][0],sp[i][1]+R0+14,'#ffcf80');}
+  else lbl(starLabel(s,i),sp[i][0],sp[i][1]+sr[i]+(i?14:16),'rgba(255,255,255,.8)');});
+ // planets with their satellites
+ orb.forEach((o,i)=>{if(o.k!=='p')return;const p=o.p,R0=inner+step*(i+.5),a=(p.v*TAU+o.pi*1.7)+t*.5/Math.pow(1+i*.6,1.4),x=cx+Math.cos(a)*R0,y=cy+Math.sin(a)*R0,key='p'+o.pi;
+  const pr2=p.t==='gas'?clamp(10+p.sz*.55,12,20):p.t==='icegiant'?clamp(8+p.sz,9,13):p.t==='dwarf'?3:clamp(4.2+p.sz*3,4.5,10.5);
+  const stn=p.stations||[],pms=p.megas||[],fl=p.fields||[];let rr=pr2+7;const lay={rings:[],structs:[],pm:[],moons:[],mesh:[],fields:[]};
+  stn.filter(q=>q.k==='ring').forEach(q=>{lay.rings.push({q,R:rr});rr+=7;});rr+=2;stn.filter(q=>q.k==='structure').forEach(q=>{lay.structs.push({q,R:rr});rr+=6;});
+  pms.forEach(m=>{lay.pm.push({m,R:rr+8});rr+=19;});p.moons.forEach((m,j)=>lay.moons.push({m,j,R:rr+4+j*6}));if(p.moons.length)rr+=4+p.moons.length*6;
+  stn.filter(q=>q.k==='mesh').forEach(q=>{lay.mesh.push({q,R:rr+12});rr+=26;});fl.forEach(f=>{lay.fields.push({f,R:rr+6});rr+=13;});
+  lay.fields.forEach(({f,R:fr},fi)=>{drawField(c,x,y,fr,4,f.t,f.seed,t*.3*(fi%2?-1:1),f.t==='belt'||f.t==='ring'?80:f.t==='dust'?30:44);items.push({k:'pfield',ref:f,p,key,cx:x,cy:y,ring:fr,w:6});
+   (f.megas||[]).forEach(m=>{const aa=((m.seed||1)*.618%1)*TAU+t*.3*(fi%2?-1:1),mx=x+Math.cos(aa)*fr,my=y+Math.sin(aa)*fr;drawAstMega(c,mx,my,t);items.push({k:'astmega',ref:m,key,x:mx,y:my,r:10});lbl(megaNameAst(s,fieldNameP(s,p,f),f.megas,m),mx,my-12,'#9fe8ff');});});
+  lay.rings.forEach(({R:rx})=>drawRingHalf(c,x,y,rx,true));
+  drawPlanet(c,x,y,pr2,p,cx-x,cy-y);items.push({k:'planet',ref:p,key,x,y,r:pr2+7});
+  lay.rings.forEach(({q,R:rx})=>{drawRingHalf(c,x,y,rx,false);items.push({k:'station',ref:q,p,key,cx:x,cy:y,ring:rx,w:5});});
+  if(p.pop>0){c.fillStyle='#ffe28c';c.beginPath();c.arc(x+pr2*.9,y-pr2*.9,2.3,0,TAU);c.fill();}
+  lay.moons.forEach(({m,j,R:mr})=>{const ma=t*(1.4+j*.25)+j*2.1+p.v*5,mx=x+Math.cos(ma)*mr,my=y+Math.sin(ma)*mr;c.strokeStyle='rgba(180,200,240,.12)';c.beginPath();c.arc(x,y,mr,0,TAU);c.stroke();
+   if(m.mega){drawHollowMoon(c,mx,my,4.4,m);items.push({k:'moonmega',ref:m,p,key,x:mx,y:my,r:8});}else{const MP=PT[m.t]||PT.barren;c.fillStyle=mixHex(MP.c1,MP.c2,.3);c.beginPath();c.arc(mx,my,m.pop>0?2.6:2.1,0,TAU);c.fill();if(m.pop>0){c.strokeStyle='#ffe28c';c.lineWidth=.8;c.stroke();}items.push({k:'moon',ref:m,p,key,x:mx,y:my,r:6});}});
+  lay.structs.forEach(({q,R:sr2},si)=>{const sa=t*(.9+si*.2)+(q.seed||1),sx=x+Math.cos(sa)*sr2,sy=y+Math.sin(sa)*sr2;drawStructStation(c,sx,sy,sa+Math.PI/2);items.push({k:'station',ref:q,p,key,x:sx,y:sy,r:9});});
+  lay.pm.forEach(({m,R:mr},mi)=>{const ma=t*(.55+mi*.1)+(m.seed||1),mx=x+Math.cos(ma)*mr,my=y+Math.sin(ma)*mr;drawMega(c,mx,my,8,t);items.push({k:'pmega',ref:m,p,key,x:mx,y:my,r:12});});
+  lay.mesh.forEach(({q,R:mr})=>{drawMesh(c,x,y,mr,t,q.seed);items.push({k:'station',ref:q,p,key,cx:x,cy:y,ring:mr,w:7});});
+  lbl(planetName(s,p),x,y+rr+13,'rgba(235,242,255,.9)');});
+ c.textAlign='left';
+ if(live){SV.items=items;const same=(a,b)=>a&&b&&a.k===b.k&&a.ref===b.ref;const ring=(it,col,dash,w2)=>{c.strokeStyle=col;c.lineWidth=w2||1.6;c.setLineDash(dash||[]);c.beginPath();if(it.ring!==undefined)c.arc(it.cx,it.cy,it.ring,0,TAU);else c.arc(it.x,it.y,it.r+3,0,TAU);c.stroke();c.setLineDash([]);};
+  const mp=SV.multi;for(const it of items){if((it.k==='planet'&&mp.planets.has(it.ref))||(it.k==='star'&&mp.stars.has(it.i))||(it.k==='belt'&&mp.belts.has(it.ref)))ring(it,'#5ee0ff',[],2);}
+  const sel=SV.sel&&items.find(q=>same(q,SV.sel));if(sel)ring(sel,'#4cc2ff',[4,3]);
+  if(SV.lasso&&SV.lasso.length>1){c.strokeStyle='#5ee0ff';c.fillStyle='rgba(94,224,255,.12)';c.lineWidth=1.6;c.setLineDash([6,4]);c.beginPath();SV.lasso.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.fill();c.stroke();c.setLineDash([]);}
+  c.fillStyle='rgba(150,170,200,.5)';c.font=font(11);c.fillText(SV.lassoMode?'Draw a loop around the planets, stars or belts you want to edit together…':'Orbits not to scale · click a body to edit it',14,H-14);}
+ else{c.fillStyle='#fff';c.font=`700 ${Math.round(W*.032)}px "${S.opt.font}",sans-serif`;c.fillText(s.name.toUpperCase(),28,48);c.font=`500 ${Math.round(W*.014)}px "${S.opt.font}",sans-serif`;c.fillStyle='rgba(200,215,240,.85)';
+  c.fillText(`${d.stars.map(x=>STAR[x.t].n).join(' + ')}  ·  ${regName(s._reg)}  ·  ${S.sectors[s._sec].name}  ·  grid ${gridCode(s.x,s.y)}  ·  pop ${fmtPop(s._pop)}`,28,72);c.fillStyle='rgba(150,170,200,.6)';c.font=`500 ${Math.round(W*.011)}px "${S.opt.font}",sans-serif`;c.fillText(S.name+' — system chart',28,H-18);}}
+
+/* ---- canvas interaction ---- */
+const smC=$('#smCanvas');
+function svFinishLasso(){const pts=SV.lasso;SV.lasso=null;SV.lassoMode=false;if(!pts||pts.length<3){svSide();return;}const d=getD(SYS());SV.multi={planets:new Set(),stars:new Set(),belts:new Set()};
+ for(const it of SV.items){if(it.k==='planet'&&pip(pts,it.x,it.y))SV.multi.planets.add(it.ref);else if(it.k==='star'&&pip(pts,it.x,it.y))SV.multi.stars.add(d.stars.indexOf(it.ref));else if(it.k==='belt'){let k=0;for(let a=0;a<12;a++)if(pip(pts,it.cx+Math.cos(a*TAU/12)*it.ring,it.cy+Math.sin(a*TAU/12)*it.ring))k++;if(k>=4)SV.multi.belts.add(it.ref);}}svSide();}
+smC.addEventListener('pointerdown',e=>{const r=smC.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ if(SV.lassoMode){SV.lasso=[[x,y]];smC.setPointerCapture(e.pointerId);return;}
+ let best=null,bd=1e9;for(const it of SV.items){let dd;if(it.ring!==undefined){dd=Math.abs(Math.hypot(x-it.cx,y-it.cy)-it.ring)-it.w;if(dd>0)continue;dd+=30;}else{dd=Math.hypot(x-it.x,y-it.y);if(dd>it.r+4)continue;}if(dd<bd){bd=dd;best=it;}}
+ SV.sel=best?{k:best.k,ref:best.ref,key:best.key}:null;svHighlight();});
+smC.addEventListener('pointermove',e=>{if(!SV.lasso)return;const r=smC.getBoundingClientRect();SV.lasso.push([e.clientX-r.left,e.clientY-r.top]);});
+smC.addEventListener('pointerup',()=>{if(SV.lasso)svFinishLasso();});
+function svHighlight(){document.querySelectorAll('#smSide .grp').forEach(g=>g.classList.remove('sel'));const sel=SV.sel;if(!sel||!sel.key)return;const g=document.querySelector(`#smSide [data-key="${sel.key}"]`);if(g){g.classList.add('sel');g.scrollIntoView({block:'nearest',behavior:'smooth'});}}
+$('#smName').addEventListener('input',e=>{const s=SYS();if(s){s.name=e.target.value;draw();saveSoon();}});
+$('#smClose').addEventListener('click',closeSystem);
+$('#smPng').addEventListener('click',async()=>{const W=2000,H=1300,cv=document.createElement('canvas');cv.width=W;cv.height=H;await document.fonts.load(`700 20px "${S.opt.font}"`);svRender(cv.getContext('2d'),W,H,1,SV.t,false);const blob=await new Promise(r=>cv.toBlob(r,'image/png'));await saveBlob(blob,`${slug(SYS().name)}-system.png`,true);});
+$('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeSystem();});
+
+/* ---- side editor ---- */
+function svSide(){const side=$('#smSide'),keepScroll=side.scrollTop;side.innerHTML='';const s=SYS(),d=getD(s);
+ const ed=fn=>{markEdited(s);fn();sysStats(s);svInfo();draw();saveSoon();};const redo=()=>{svSide();side.scrollTop=keepScroll;};
+ const num=(val,step,min,on)=>h('input',{type:'number',value:val,step,min,onchange:e=>on(+e.target.value)});
+ const typeSel=(tbl,cur,on)=>h('select',{onchange:e=>on(e.target.value)},Object.entries(tbl).map(([k,v])=>h('option',{value:k,selected:k===cur},v.n||v)));
+ const H3=t=>h('h3',{class:'mut',style:'margin:14px 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase'},t);
+ const nameRow=(obj,ph,key)=>h('input',{type:'text',value:obj[key||'name']||'',placeholder:ph,oninput:e=>ed(()=>{obj[key||'name']=e.target.value||undefined;})});
+ const adder=(tbl,label,fn)=>{let v=Object.keys(tbl)[0];const sel=h('select',{onchange:e=>{v=e.target.value;}},Object.entries(tbl).map(([k,x])=>h('option',{value:k},x.n||x)));return h('div',{class:'row'},sel,btn(label,()=>{ed(()=>fn(v));redo();},'sm'));};
+ // multi-select tools
+ const mc=svMultiCount();
+ side.append(h('div',{class:'note'},'Every name is editable — leave a field blank to use the automatic name. Click a body in the diagram to jump to it. Stations and megastructures are only ever added by you.'),
+  h('div',{class:'btns'},btn(SV.lassoMode?'Cancel selecting':'⬚ Select several (draw around)',()=>{SV.lassoMode=!SV.lassoMode;SV.lasso=null;redo();},'sm'+(SV.lassoMode?' on':'')),btn('Select all planets',()=>{SV.multi={planets:new Set(d.planets),stars:new Set(),belts:new Set()};redo();},'sm'),mc?btn('Clear selection',()=>{SV.multi={planets:new Set(),stars:new Set(),belts:new Set()};redo();},'sm'):null));
+ if(mc){side.append(h('div',{class:'note'},`Selected: ${SV.multi.planets.size} planets, ${SV.multi.stars.size} stars, ${SV.multi.belts.size} belts`),bulkPanel(()=>({sv:true,s,planets:[...SV.multi.planets].filter(p=>d.planets.includes(p)),stars:[...SV.multi.stars],belts:[...SV.multi.belts].filter(b=>d.belts.includes(b))}),()=>{svSide();side.scrollTop=keepScroll;}));}
+ // stars
+ side.append(H3('Stars & Dyson structures'));
+ d.stars.forEach((st,i)=>{const dy=st.dyson;side.append(h('div',{class:'grp','data-key':'star'+i},h('div',{class:'row'},nameRow(st,starLabel(s,i)),typeSel(STAR,st.t,v=>{ed(()=>{st.t=v;});}),d.stars.length>1?btn('✕',()=>{ed(()=>d.stars.splice(i,1));redo();},'sm dng'):null),
+   h('div',{class:'row'},h('span',{class:'mut'},'Dyson'),h('select',{onchange:e=>{const v=e.target.value;ed(()=>{if(!v)delete st.dyson;else if(st.dyson)st.dyson.k=v;else addDyson(s,i,v,100);});redo();}},h('option',{value:''},'none'),Object.entries(DYSON_K).map(([k,l])=>h('option',{value:k,selected:dy&&dy.k===k},l))),
+    dy?h('span',{class:'mut'},'done %'):null,dy?num(dy.pct??100,5,5,v=>ed(()=>{dy.pct=clamp(v,5,100);})):null),dy?h('div',{class:'row'},nameRow(dy,dysonName(s,i))):null));});
+ if(d.stars.length<3)side.append(btn('+ Star',()=>{ed(()=>d.stars.push({t:'M'}));redo();},'sm'));
+ // planets
+ side.append(H3('Planets, moons & orbital structures'));
+ d.planets.forEach((p,pi)=>{const g=h('div',{class:'grp','data-key':'p'+pi});
+  g.append(h('div',{class:'row'},nameRow(p,planetName(s,p)),typeSel(PT,p.t,v=>{ed(()=>{p.t=v;});}),btn('✕',()=>{ed(()=>d.planets.splice(pi,1));redo();},'sm dng')),
+   h('div',{class:'row'},h('span',{class:'mut'},'Orbit'),num(p.a,.05,.01,v=>{ed(()=>{p.a=Math.max(.01,v);});redo();}),h('span',{class:'mut'},'Pop (M)'),num(p.pop||0,.1,0,v=>{ed(()=>{p.pop=Math.max(0,v);});}),h('label',{class:'chk',style:'margin:0'},h('input',{type:'checkbox',checked:!!p.ring,onchange:e=>ed(()=>{p.ring=e.target.checked;})}),'ring')));
+  p.moons.forEach((m,mi)=>{g.append(h('div',{class:'row',style:'padding-left:14px'},h('span',{class:'mut'},'☾'),nameRow(m,moonName(s,p,m)),typeSel(PT,m.t,v=>{ed(()=>{m.t=v;});}),num(m.pop||0,.1,0,v=>ed(()=>{m.pop=Math.max(0,v);})),btn('✕',()=>{ed(()=>p.moons.splice(mi,1));redo();},'sm dng')),
+   h('div',{class:'row',style:'padding-left:30px'},h('label',{class:'chk',style:'margin:0'},h('input',{type:'checkbox',checked:!!m.mega,onchange:e=>{ed(()=>{if(e.target.checked)m.mega={};else delete m.mega;});redo();}}),'hollowed-out moon megastation'),m.mega?nameRow(m.mega,megaNameMoon(s,p,m)):null));});
+  (p.stations||[]).forEach((q,qi)=>g.append(h('div',{class:'row',style:'padding-left:10px'},h('span',{class:'mut'},'🛰'),nameRow(q,stationName(s,p,q)),typeSel(STATION_K,q.k,v=>{ed(()=>{q.k=v;});}),btn('✕',()=>{ed(()=>p.stations.splice(qi,1));redo();},'sm dng'))));
+  (p.megas||[]).forEach((m,mi)=>g.append(h('div',{class:'row',style:'padding-left:10px'},h('span',{class:'mut'},'⬢'),nameRow(m,megaNamePlanet(s,p,m)),h('span',{class:'mut'},'mega station'),btn('✕',()=>{ed(()=>p.megas.splice(mi,1));redo();},'sm dng'))));
+  (p.fields||[]).forEach((f,fi)=>{g.append(h('div',{class:'row',style:'padding-left:10px'},h('span',{class:'mut'},'◌'),nameRow(f,fieldNameP(s,p,f)),typeSel(FIELD_OPTS,f.t,v=>{ed(()=>{f.t=v;});}),btn('✕',()=>{ed(()=>p.fields.splice(fi,1));redo();},'sm dng')),
+   h('div',{class:'row',style:'padding-left:26px'},btn('+ asteroid station',()=>{ed(()=>(f.megas=f.megas||[]).push({seed:rsd()}));redo();},'sm')));
+   (f.megas||[]).forEach((m,mi)=>g.append(h('div',{class:'row',style:'padding-left:30px'},h('span',{class:'mut'},'⬢'),nameRow(m,megaNameAst(s,fieldNameP(s,p,f),f.megas,m)),btn('✕',()=>{ed(()=>f.megas.splice(mi,1));redo();},'sm dng'))));});
+  g.append(adder(STATION_K,'+ Station',v=>addStation(p,v)),adder(FIELD_OPTS,'+ Around planet',v=>addPField(p,v)),
+   h('div',{class:'btns'},btn('+ Moon',()=>{ed(()=>newMoon(p));redo();},'sm'),btn('+ Mega station',()=>{ed(()=>addPMega(p));redo();},'sm'),btn('+ Hollow a moon',()=>{ed(()=>addMoonMega(p));redo();},'sm')));side.append(g);});
+ side.append(h('div',{class:'btns'},btn('+ Planet',()=>{ed(()=>newPlanet(d));redo();},'sm')));
+ // star orbit
+ side.append(H3('In orbit of the star'));
+ d.belts.forEach((b,bi)=>{side.append(h('div',{class:'grp','data-key':'b'+bi},h('div',{class:'row'},nameRow(b,beltName(s,b)),typeSel(Object.assign({},BELT_KINDS),b.t,v=>{ed(()=>{b.t=v;});}),btn('✕',()=>{ed(()=>d.belts.splice(bi,1));redo();},'sm dng')),
+   h('div',{class:'row'},h('span',{class:'mut'},'Orbit'),num(b.a,.05,.01,v=>ed(()=>{b.a=Math.max(.01,v);})),btn('+ asteroid station',()=>{ed(()=>(b.megas=b.megas||[]).push({seed:rsd()}));redo();},'sm')),
+   (b.megas||[]).map((m,mi)=>h('div',{class:'row',style:'padding-left:14px'},h('span',{class:'mut'},'⬢'),nameRow(m,megaNameAst(s,beltName(s,b),b.megas,m)),btn('✕',()=>{ed(()=>b.megas.splice(mi,1));redo();},'sm dng')))));});
+ (d.megas||[]).forEach((m,mi)=>side.append(h('div',{class:'grp','data-key':'m'+mi},h('div',{class:'row'},h('span',{class:'mut'},'⬢'),nameRow(m,megaNameStar(s,m)),h('span',{class:'mut'},'orbit'),num(m.a,.05,.01,v=>ed(()=>{m.a=Math.max(.01,v);})),btn('✕',()=>{ed(()=>d.megas.splice(mi,1));redo();},'sm dng')))));
+ side.append(adder(FIELD_OPTS,'+ Belt / field',v=>addSField(d,v)),h('div',{class:'btns'},btn('+ Mega station (purpose-built)',()=>{ed(()=>addSMega(d));redo();},'sm'),btn('+ Asteroid station',()=>{ed(()=>addAstMega(d));redo();},'sm')));
+ side.append(H3('Notes'),
+  h('label',{class:'ctl'},h('span',{class:'lbl'},'Features (comma separated)'),h('input',{type:'text',value:d.feats.join(', '),oninput:e=>ed(()=>{d.feats=e.target.value.split(',').map(x=>x.trim()).filter(Boolean);})})),
+  h('textarea',{rows:3,placeholder:'Lore, history, notes…',oninput:e=>ed(()=>{d.notes=e.target.value;})},d.notes||''),
+  h('div',{class:'btns'},btn('🎲 Re-roll this system (clears everything you added)',()=>{s.seed=Math.floor(Math.random()*4e9);delete s.d;s._d=null;getD(s);sysStats(s);SV.sel=null;SV.multi={planets:new Set(),stars:new Set(),belts:new Set()};svSide();svInfo();draw();saveSoon();})));
+ side.scrollTop=keepScroll;}
+
+/* ================= POLYFILL ================= */
+if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(Array.isArray(r)?r[0]:r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();};}
+
+/* ================= SAVING FILES ================= */
+let DL=null;
+const slug=s=>String(s||'galaxy').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'galaxy';
+async function saveBlob(blob,filename,isImage){
+ if(DL){try{await DL.save({filename,data:blob});toast('Saved '+filename);return true;}catch(e){console.warn('download refused',e);}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();}catch(e){}
+ if(isImage){showLightbox(blob,filename);}else toast('Your viewer blocked the file download — use “Copy project JSON” instead.',4000);return false;}
+function showLightbox(blob,filename){const lb=$('#lightbox');$('#lbImg').src=URL.createObjectURL(blob);$('#lbMsg').textContent=`${filename} — direct download isn’t available here: right-click (or long-press) the image and choose “Save image as…”`;lb.style.display='flex';}
+$('#lbClose').addEventListener('click',()=>$('#lightbox').style.display='none');
+
+/* ================= IMAGE EXPORT ================= */
+async function exportOne(preset,over){const E=Object.assign({},EXP,over||{});const status=$('#expStatus');if(status)status.textContent='Rendering '+preset.file+'…';await new Promise(r=>setTimeout(r,30));
+ try{await document.fonts.load(`700 20px "${S.opt.font}"`);await document.fonts.load(`500 20px "${S.opt.font}"`);}catch(e){}
+ let W=+E.size,H,pr,vw,vh,view;
+ if(E.scope==='view'){vw=cssW;vh=cssH;view={x:V.x,y:V.y,k:V.k};pr=W/vw;H=Math.round(vh*pr);}
+ else{const[aw,ah]=E.aspect.split(':').map(Number);vw=+E.detail;vh=vw*ah/aw;H=Math.round(W*ah/aw);pr=W/vw;view={x:0,y:0,k:Math.min(vw,vh)/(FRAME*1.06)};}
+ if(W*H>16384*16384*.9||W>16384||H>16384)throw new Error('Image too large');
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');if(!c)throw new Error('Canvas unavailable');
+ const cfg=preset.cfg||{};const transparent=!!(cfg.transparent||(E.transparent&&E.fmt!=='jpeg'));
+ render(c,vw,vh,view,pr,{export:true,show:cfg.show,opt:cfg.opt,transparent});
+ const blob=await new Promise(res=>cv.toBlob(res,'image/'+E.fmt,.93));if(!blob)throw new Error('This browser could not encode an image that large — pick a smaller width.');
+ const name=`${slug(S.name)}-${preset.file}.${E.fmt==='jpeg'?'jpg':E.fmt}`;
+ const prev=$('#expPrev');if(prev){prev.innerHTML='';const img=h('img',{src:URL.createObjectURL(blob),style:'max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:6px;background:repeating-conic-gradient(#222 0 25%,#333 0 50%) 0 0/16px 16px'});prev.append(img);}
+ if(status)status.textContent=`${name} — ${W}×${H}px, ${(blob.size/1048576).toFixed(1)} MB`;
+ await saveBlob(blob,name,true);}
+async function exportSelected(){const keys=Object.keys(EXP.set).filter(k=>EXP.set[k]);if(!keys.length)return toast('Tick at least one image in the export set');
+ for(const k of keys){try{await exportOne(PRESETS[k]);}catch(e){toast('Export failed: '+e.message,5000);console.error(e);break;}}}
+
+/* ================= PROJECT SAVE / LOAD ================= */
+function serialize(){S.view={x:V.x,y:V.y,k:V.k};S.gridRLE=D.grid?rleEnc(D.grid):null;S.secRLE=D.secGrid?rleEnc(D.secGrid):null;const out=JSON.stringify(S,(k,v)=>k[0]==='_'?undefined:v);S.gridRLE=null;S.secRLE=null;return out;}
+function loadProject(text,silent){let o;try{o=JSON.parse(text);}catch(e){toast('That file is not valid JSON');return false;}
+ if(!o||o.v!==1||!Array.isArray(o.systems)||!o.systems.length||!o.params){toast('Not a Galaxy Forge project file');return false;}
+ const def=defaultState();const s=Object.assign(def,o);s.show=Object.assign(defaultState().show,o.show||{});s.opt=Object.assign(defaultState().opt,o.opt||{});s.params=Object.assign(defaultState().params,o.params||{});s.unknown=Object.assign(defaultState().unknown,o.unknown||{});
+ if(!Array.isArray(s.regions)||s.regions.length<2)s.regions=DEFREG();S=s;D.grid=o.gridRLE?rleDec(o.gridRLE):new Uint8Array(GN*GN);S.gridRLE=null;D.secGrid=o.secRLE?rleDec(o.secRLE):null;S.secRLE=null;if(SHIST){SHIST.undo.length=0;SHIST.redo.length=0;}HIST.undo.length=0;HIST.redo.length=0;
+ S.systems.forEach(x=>{delete x._d;});rebuildDerived();SEL=null;if(o.view){V.x=o.view.x;V.y=o.view.y;V.k=o.view.k;}else fitView();return true;}
+function saveProjectFile(){saveBlob(new Blob([serialize()],{type:'application/json'}),slug(S.name)+'.galaxy.json',false);}
+async function copyProject(){try{await navigator.clipboard.writeText(serialize());toast('Project JSON copied to clipboard');}catch(e){toast('Clipboard blocked in this viewer',3500);}}
+let saveT=null,booted=false;
+function saveSoon(){if(!booted)return;clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('galaxyforge.v1',serialize());}catch(e){}},1500);}
+
+/* ================= BOOT ================= */
+function boot(){
+ if(window.claude&&window.claude.use){try{window.claude.use('downloads').then(x=>{DL=x;}).catch(()=>{});}catch(e){}}
+ const fi=h('input',{type:'file',id:'loadFile',accept:'.json,application/json',style:'display:none',onchange:e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{if(loadProject(r.result)){renderPanel();renderInspector();draw();toast('Project loaded');}};r.readAsText(f);e.target.value='';}});document.body.append(fi);
+ let loaded=false;try{const t=localStorage.getItem('galaxyforge.v1');if(t)loaded=loadProject(t,true);}catch(e){}
+ if(!loaded){S=defaultState();D.grid=null;generateGalaxy();genDominions(5,.6,.6);}
+ buildRail();buildToolbar();renderPanel();
+ window.addEventListener('resize',()=>{resize();});resize();if(!loaded||!S.view)fitView();
+ FONTS.forEach(f=>document.fonts.load(`700 16px "${f}"`).then(()=>draw()).catch(()=>{}));document.fonts.ready.then(()=>draw());
+ booted=true;draw();if(!loaded)toast('Example dominions generated — repaint or clear them in the Factions tab',4500);
+ window.__ready=true;}
+
+boot();
+</script></body></html>

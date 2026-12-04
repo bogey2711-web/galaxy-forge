@@ -1,0 +1,26 @@
+{
+  "name": "galaxy-forge",
+  "productName": "Galaxy Forge",
+  "version": "1.0.0",
+  "description": "Procedural political galaxy map generator",
+  "main": "main.js",
+  "author": "bogey2711-web",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/bogey2711-web/galaxy-forge.git" },
+  "scripts": {
+    "start": "electron .",
+    "build": "./build.sh",
+    "dist": "electron-builder --win --publish never"
+  },
+  "dependencies": { "electron-updater": "^6.3.9" },
+  "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "io.github.bogey2711web.galaxyforge",
+    "productName": "Galaxy Forge",
+    "files": ["main.js", "index.html", "package.json"],
+    "directories": { "buildResources": "build" },
+    "publish": [{ "provider": "github", "owner": "bogey2711-web", "repo": "galaxy-forge" }],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.png" },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true, "artifactName": "Galaxy-Forge-Setup-${version}.${ext}" }
+  }
+}
