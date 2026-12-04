@@ -138,7 +138,7 @@ function hoverAt(p){const tip=$('#tip');let nh=null;
  if(changed||TL.tool==='brush'||TL.tool==='sector'||TL.tool==='region'||POLY_T.includes(TL.tool))draw();}
 
 /* ================= KEYBOARD ================= */
-window.addEventListener('keydown',e=>{const tag=(e.target.tagName||'').toLowerCase();const typing=tag==='input'&&e.target.type==='text'||tag==='textarea'||tag==='select';
+window.addEventListener('keydown',e=>{const tag=(e.target.tagName||'').toLowerCase();const typing=tag==='input'&&!['checkbox','radio','range','button'].includes(e.target.type)||tag==='textarea'||tag==='select'||e.target.isContentEditable;
  if(e.key===' '&&!typing)SPACE=true;
  if(TL.pick&&TL.pick.build){if(e.key==='Enter'){finishBuild();return;}if(e.key==='Backspace'){buildUndo();e.preventDefault();return;}if(e.key==='Escape'){cancelBuild();return;}}
  if(e.key==='Escape'){if(!$('#modal').style.display||$('#modal').style.display==='none'){if(TL.pick)endPick();TL.poly=[];TL.lasso=[];if(TL.tool!=='select')setTool('select');else select(null);}else closeSystem();$('#lightbox').style.display='none';draw();return;}
