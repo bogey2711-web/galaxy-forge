@@ -27,7 +27,7 @@ function setupUpdater() {
     manualCheck = false;
     dialog.showMessageBox(win, { type: 'info', buttons: ['Restart now', 'Later'], defaultId: 0, cancelId: 1, title: 'Update ready',
       message: `Galaxy Forge ${info.version} has been downloaded.`, detail: 'Restart to install it. If you choose Later it installs next time you close the app.' })
-      .then(r => { if (r.response === 0) autoUpdater.quitAndInstall(); });
+      .then(r => { if (r.response === 0) autoUpdater.quitAndInstall(true, true); });
   });
   const check = () => autoUpdater.checkForUpdates().catch(() => {});
   check();
