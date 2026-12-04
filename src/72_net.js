@@ -17,7 +17,7 @@ const mkKeyStr=k=>'GFK2.'+b64u.enc(JSON.stringify(k));
 function parseKey(s){s=(s||'').trim();if(!s.startsWith('GFK2.'))throw new Error('That is not a galaxy key (it should start with GFK2.)');let k;try{k=JSON.parse(b64u.dec(s.slice(5)));}catch(e){throw new Error('That key is damaged — copy the whole thing');}
  if(!k||!k.u||!k.g||!k.s)throw new Error('That key is incomplete');return{u:String(k.u).replace(/\/$/,''),g:k.g,s:k.s,k:null,f:null};}
 const saveNetCfg=()=>{try{NET.cfg?localStorage.setItem('galaxyforge.net',JSON.stringify(NET.cfg)):localStorage.removeItem('galaxyforge.net');}catch(e){}};
-function netApplyRole(){const keep=netLocked()?['net','fleets','display','export']:null;TABS.splice(0,TABS.length,...ALLTABS.filter(t=>!keep||keep.includes(t[0])));if(!TABS.some(t=>t[0]===TAB))TAB=netLocked()?'net':'galaxy';
+function netApplyRole(){const keep=netLocked()?['gal','net','fleets','display','export']:null;TABS.splice(0,TABS.length,...ALLTABS.filter(t=>!keep||keep.includes(t[0])));if(!TABS.some(t=>t[0]===TAB))TAB=netLocked()?'net':'galaxy';
  document.body.classList.toggle('rolef',!!netLocked());buildRail();renderPanel();renderInspector();draw();}
 async function netRun(label,fn){if(NET.busy){toast('Still working…');return;}NET.busy=true;NET.status=label+'…';netUI();try{const r=await fn();NET.status='';return r;}catch(e){NET.status='⚠ '+(e.message||e);toast(NET.status,5000);console.warn(e);}finally{NET.busy=false;netUI();}}
 const netUI=()=>{if(TAB==='net')renderPanel();};
@@ -56,7 +56,7 @@ async function netPull(){const c=NET.cfg;const o=await api(c,'GET','');c.k=o.rol
   NET.rev=o.rev;NET.wts=o.ts;NET.pk=o.pk||{};NET.issued=o.issued||[];
   for(const[fid,pk]of Object.entries(NET.pk))mergePkg(+fid,pk,NET.wts);
   recomputeOwnership();NET.reqs=(o.reqs||[]).sort((a,b)=>b.ts-a.ts);NET.decs=o.decs||{};NET.dirty=false;NET.last=Date.now();SEL=null;}finally{NET.quiet=false;}
- saveNetCfg();netApplyRole();}
+ saveNetCfg();libTouchOnline();netApplyRole();}
 async function netPushWorld(){const c=NET.cfg;if(!c||c.k!=='c')throw new Error('Only a celestial key can publish the galaxy');
  const r=await api(c,'PUT','/world',{baseRev:NET.rev,meta:buildMeta(),world:JSON.parse(serialize())});NET.rev=r.rev;NET.wts=r.ts;NET.dirty=false;NET.last=Date.now();}
 async function netPushFaction(){const c=NET.cfg;if(!netLocked())return;const fid=c.f,fc=factionById(fid);const pk={sys:{},fleets:[],classes:(fc&&fc.classes)||[]};
@@ -82,8 +82,8 @@ const netDecide=(req,ok,note)=>netDecideMany([req],ok,note);
 /* ---- host / join / keys ---- */
 async function netHost(url,pw){url=url.trim().replace(/\/$/,'');if(!/^https:\/\//.test(url))throw new Error('Server address should start with https://');if(!pw)throw new Error('Enter the create password you set on the server');
  const r=await fetch(url+'/new',{method:'POST',headers:{'Content-Type':'application/json','X-Create-Password':pw},body:JSON.stringify({meta:buildMeta(),world:JSON.parse(serialize())})});let j=null;try{j=await r.json();}catch(e){}if(!r.ok)throw new Error((j&&j.error)||'Server error '+r.status);
- NET.cfg={u:url,g:j.gid,s:j.secret,k:'c',f:null};NET.rev=j.rev;NET.pk={};NET.issued=[];NET.last=Date.now();saveNetCfg();startNetTimer();netApplyRole();toast('Galaxy stored on your server — now create keys to share it');}
-async function netJoin(str){const k=parseKey(str);NET.cfg=k;NET.rev=0;try{await netPull();}catch(e){NET.cfg=null;netApplyRole();throw e;}startNetTimer();toast(NET.cfg.k==='c'?'Joined as a celestial':'Joined as '+((factionById(NET.cfg.f)||{}).name||'a faction'));}
+ NET.cfg={u:url,g:j.gid,s:j.secret,k:'c',f:null};NET.rev=j.rev;NET.pk={};NET.issued=[];NET.last=Date.now();saveNetCfg();libTouchOnline();startNetTimer();netApplyRole();toast('Galaxy stored on your server — now create keys to share it');}
+async function netJoin(str){const k=parseKey(str);NET.cfg=k;NET.rev=0;try{await netPull();}catch(e){NET.cfg=null;netApplyRole();throw e;}libTouchOnline();startNetTimer();toast(NET.cfg.k==='c'?'Joined as a celestial':'Joined as '+((factionById(NET.cfg.f)||{}).name||'a faction'));}
 function netLeave(){if(!confirm('Disconnect from this shared galaxy? The local copy stays, but it will stop syncing.'))return;NET.cfg=null;NET.reqs=[];clearInterval(NET.timer);saveNetCfg();netApplyRole();}
 async function netMakeKey(kind,fid){const c=NET.cfg;if(NET.dirty)await netPushWorld();const r=await api(c,'POST','/keys',kind==='c'?{role:'c'}:{role:'f',fid});if(kind==='f'&&!NET.issued.includes(fid))NET.issued.push(fid);return mkKeyStr({u:c.u,g:c.g,s:r.secret});}
 function startNetTimer(){clearInterval(NET.timer);NET.timer=setInterval(()=>{if(!NET.cfg||NET.busy||document.hidden)return;if(NET.dirty)return;netRun('Syncing',netPull);},90000);}

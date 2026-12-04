@@ -821,10 +821,10 @@ function fitView(){const rs=keyReserve(cvs.getContext('2d'),cssW,cssH),m=Math.mi
 function resize(){const r=cvs.parentElement.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2.5);cssW=r.width;cssH=r.height;cvs.width=Math.round(cssW*dpr);cvs.height=Math.round(cssH*dpr);draw();}
 
 /* ================= PANELS ================= */
-const TABS=[['galaxy','✦','Galaxy'],['regions','◎','Regions'],['names','Aa','Names'],['sectors','▦','Sectors'],['objects','☄','Objects'],['factions','⚑','Factions'],['fleets','⚔','Fleets'],['net','🔑','Keys'],['routes','⤳','Routes'],['display','◐','Display'],['export','⭳','Export']];
+const TABS=[['gal','🌌','Galaxies'],['galaxy','✦','Galaxy'],['regions','◎','Regions'],['names','Aa','Names'],['sectors','▦','Sectors'],['objects','☄','Objects'],['factions','⚑','Factions'],['fleets','⚔','Fleets'],['net','🔑','Keys'],['routes','⤳','Routes'],['display','◐','Display'],['export','⭳','Export']];
 let TAB='galaxy';
 function buildRail(){const r=$('#rail');r.innerHTML='';TABS.forEach(([id,ic,lb])=>r.append(h('button',{class:id===TAB?'on':'',onclick:()=>{TAB=id;buildRail();renderPanel();}},h('span',{class:'ic'},ic),lb)));}
-function renderPanel(){const b=$('#pbody');b.innerHTML='';$('#ptitle').textContent=TABS.find(t=>t[0]===TAB)[2];const fn={galaxy:tabGalaxy,regions:tabRegions,names:tabNames,sectors:tabSectors,objects:tabObjects,factions:tabFactions,fleets:tabFleets,net:tabNet,routes:tabRoutes,display:tabDisplay,export:tabExport}[TAB];b.append(...fn());
+function renderPanel(){const b=$('#pbody');b.innerHTML='';$('#ptitle').textContent=TABS.find(t=>t[0]===TAB)[2];const fn={gal:tabGal,galaxy:tabGalaxy,regions:tabRegions,names:tabNames,sectors:tabSectors,objects:tabObjects,factions:tabFactions,fleets:tabFleets,net:tabNet,routes:tabRoutes,display:tabDisplay,export:tabExport}[TAB];b.append(...fn());
  if(TAB==='factions'||TAB==='routes'||TAB==='fleets')syncToolbar();}
 function afterStructural(){recomputeOwnership();renderInspector();}
 function totals(){let np=0,nm=0,pop=0;S.systems.forEach(s=>{np+=s._np||0;nm+=s._nm||0;pop+=s._pop||0;});return{np,nm,pop};}
@@ -1506,7 +1506,7 @@ const mkKeyStr=k=>'GFK2.'+b64u.enc(JSON.stringify(k));
 function parseKey(s){s=(s||'').trim();if(!s.startsWith('GFK2.'))throw new Error('That is not a galaxy key (it should start with GFK2.)');let k;try{k=JSON.parse(b64u.dec(s.slice(5)));}catch(e){throw new Error('That key is damaged — copy the whole thing');}
  if(!k||!k.u||!k.g||!k.s)throw new Error('That key is incomplete');return{u:String(k.u).replace(/\/$/,''),g:k.g,s:k.s,k:null,f:null};}
 const saveNetCfg=()=>{try{NET.cfg?localStorage.setItem('galaxyforge.net',JSON.stringify(NET.cfg)):localStorage.removeItem('galaxyforge.net');}catch(e){}};
-function netApplyRole(){const keep=netLocked()?['net','fleets','display','export']:null;TABS.splice(0,TABS.length,...ALLTABS.filter(t=>!keep||keep.includes(t[0])));if(!TABS.some(t=>t[0]===TAB))TAB=netLocked()?'net':'galaxy';
+function netApplyRole(){const keep=netLocked()?['gal','net','fleets','display','export']:null;TABS.splice(0,TABS.length,...ALLTABS.filter(t=>!keep||keep.includes(t[0])));if(!TABS.some(t=>t[0]===TAB))TAB=netLocked()?'net':'galaxy';
  document.body.classList.toggle('rolef',!!netLocked());buildRail();renderPanel();renderInspector();draw();}
 async function netRun(label,fn){if(NET.busy){toast('Still working…');return;}NET.busy=true;NET.status=label+'…';netUI();try{const r=await fn();NET.status='';return r;}catch(e){NET.status='⚠ '+(e.message||e);toast(NET.status,5000);console.warn(e);}finally{NET.busy=false;netUI();}}
 const netUI=()=>{if(TAB==='net')renderPanel();};
@@ -1545,7 +1545,7 @@ async function netPull(){const c=NET.cfg;const o=await api(c,'GET','');c.k=o.rol
   NET.rev=o.rev;NET.wts=o.ts;NET.pk=o.pk||{};NET.issued=o.issued||[];
   for(const[fid,pk]of Object.entries(NET.pk))mergePkg(+fid,pk,NET.wts);
   recomputeOwnership();NET.reqs=(o.reqs||[]).sort((a,b)=>b.ts-a.ts);NET.decs=o.decs||{};NET.dirty=false;NET.last=Date.now();SEL=null;}finally{NET.quiet=false;}
- saveNetCfg();netApplyRole();}
+ saveNetCfg();libTouchOnline();netApplyRole();}
 async function netPushWorld(){const c=NET.cfg;if(!c||c.k!=='c')throw new Error('Only a celestial key can publish the galaxy');
  const r=await api(c,'PUT','/world',{baseRev:NET.rev,meta:buildMeta(),world:JSON.parse(serialize())});NET.rev=r.rev;NET.wts=r.ts;NET.dirty=false;NET.last=Date.now();}
 async function netPushFaction(){const c=NET.cfg;if(!netLocked())return;const fid=c.f,fc=factionById(fid);const pk={sys:{},fleets:[],classes:(fc&&fc.classes)||[]};
@@ -1571,8 +1571,8 @@ const netDecide=(req,ok,note)=>netDecideMany([req],ok,note);
 /* ---- host / join / keys ---- */
 async function netHost(url,pw){url=url.trim().replace(/\/$/,'');if(!/^https:\/\//.test(url))throw new Error('Server address should start with https://');if(!pw)throw new Error('Enter the create password you set on the server');
  const r=await fetch(url+'/new',{method:'POST',headers:{'Content-Type':'application/json','X-Create-Password':pw},body:JSON.stringify({meta:buildMeta(),world:JSON.parse(serialize())})});let j=null;try{j=await r.json();}catch(e){}if(!r.ok)throw new Error((j&&j.error)||'Server error '+r.status);
- NET.cfg={u:url,g:j.gid,s:j.secret,k:'c',f:null};NET.rev=j.rev;NET.pk={};NET.issued=[];NET.last=Date.now();saveNetCfg();startNetTimer();netApplyRole();toast('Galaxy stored on your server — now create keys to share it');}
-async function netJoin(str){const k=parseKey(str);NET.cfg=k;NET.rev=0;try{await netPull();}catch(e){NET.cfg=null;netApplyRole();throw e;}startNetTimer();toast(NET.cfg.k==='c'?'Joined as a celestial':'Joined as '+((factionById(NET.cfg.f)||{}).name||'a faction'));}
+ NET.cfg={u:url,g:j.gid,s:j.secret,k:'c',f:null};NET.rev=j.rev;NET.pk={};NET.issued=[];NET.last=Date.now();saveNetCfg();libTouchOnline();startNetTimer();netApplyRole();toast('Galaxy stored on your server — now create keys to share it');}
+async function netJoin(str){const k=parseKey(str);NET.cfg=k;NET.rev=0;try{await netPull();}catch(e){NET.cfg=null;netApplyRole();throw e;}libTouchOnline();startNetTimer();toast(NET.cfg.k==='c'?'Joined as a celestial':'Joined as '+((factionById(NET.cfg.f)||{}).name||'a faction'));}
 function netLeave(){if(!confirm('Disconnect from this shared galaxy? The local copy stays, but it will stop syncing.'))return;NET.cfg=null;NET.reqs=[];clearInterval(NET.timer);saveNetCfg();netApplyRole();}
 async function netMakeKey(kind,fid){const c=NET.cfg;if(NET.dirty)await netPushWorld();const r=await api(c,'POST','/keys',kind==='c'?{role:'c'}:{role:'f',fid});if(kind==='f'&&!NET.issued.includes(fid))NET.issued.push(fid);return mkKeyStr({u:c.u,g:c.g,s:r.secret});}
 function startNetTimer(){clearInterval(NET.timer);NET.timer=setInterval(()=>{if(!NET.cfg||NET.busy||document.hidden)return;if(NET.dirty)return;netRun('Syncing',netPull);},90000);}
@@ -1640,6 +1640,64 @@ const ensureTypes=()=>{if(!S.shipTypes||!S.shipTypes.length)S.shipTypes=SHIP_TYP
 {const _os=openSystem;openSystem=function(i){_os(i);const m=$('#modal');if(m)m.classList.toggle('ro',!!(netLocked()&&S.systems[i]._own!==netFid()));};}
 {const _ri=renderInspector;renderInspector=function(){_ri();const el=$('#inspector');if(!el)return;let ro=false;if(netLocked()&&SEL){if(SEL.type==='system')ro=sysOwner(SEL.id)!==netFid();else if(SEL.type==='object'){const o=S.objects.find(q=>q.id===SEL.id);ro=!o||o.owner!==netFid();}else ro=true;}el.classList.toggle('ro',ro);};}
 setTimeout(netInit,600);
+
+/* ================= GALAXY LIBRARY — made, saved and online galaxies ================= */
+const LIB={idx:{local:[],online:[],cur:null},ready:false};
+const libKey=id=>'galaxyforge.g.'+id;
+function libLoad(){try{const t=localStorage.getItem('galaxyforge.lib');if(t)LIB.idx=Object.assign({local:[],online:[],cur:null},JSON.parse(t));}catch(e){}}
+libLoad();
+function libSaveIdx(){try{localStorage.setItem('galaxyforge.lib',JSON.stringify(LIB.idx));}catch(e){toast('Browser storage is full — export galaxies to files and delete some',5000);}}
+const libId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago';};
+function libStoreLocal(e){try{localStorage.setItem(libKey(e.id),serialize());e.name=S.name||e.name;e.ts=Date.now();e.n=S.systems.length;libSaveIdx();return true;}catch(err){toast('Couldn’t save this galaxy — browser storage is full',5000);return false;}}
+const libCurLocal=()=>LIB.idx.cur&&LIB.idx.cur.kind==='local'?LIB.idx.local.find(e=>e.id===LIB.idx.cur.id):null;
+function libSaveCur(){const e=libCurLocal();if(e)libStoreLocal(e);}
+function libNewEntry(){const e={id:libId(),name:S.name||'Galaxy',ts:Date.now(),n:S.systems.length};LIB.idx.local.unshift(e);LIB.idx.cur={kind:'local',id:e.id};libStoreLocal(e);return e;}
+let libT=null;{const _ss=saveSoon;saveSoon=function(){_ss();clearTimeout(libT);libT=setTimeout(libSaveCur,2500);};}
+function libTouchOnline(){const c=NET.cfg;if(!c||!c.k)return;const key=c.u+'|'+c.g;let e=LIB.idx.online.find(q=>q.key===key);
+ if(!e){e={id:libId(),key,cfg:null};LIB.idx.online.unshift(e);}e.cfg={u:c.u,g:c.g,s:c.s,k:c.k,f:c.f};e.name=S.name||e.name||'Online galaxy';e.role=c.k;e.fname=c.k==='f'?((factionById(c.f)||{}).name||''):'';e.ts=Date.now();e.n=S.systems.length;LIB.idx.cur={kind:'online',id:e.id};libSaveIdx();}
+function netDisconnectQuiet(){NET.cfg=null;NET.reqs=[];clearInterval(NET.timer);saveNetCfg();}
+function libLeaveCurrent(){ // called before switching galaxy
+ if(NET.cfg&&NET.dirty&&NET.cfg.k==='c'&&!confirm('This online galaxy has unpublished changes. Switch anyway and lose them?'))return false;
+ if(NET.cfg&&NET.dirty&&NET.cfg.k==='f'){}
+ libSaveCur();return true;}
+function libAfterSwitch(){SEL=null;MSEL=null;netApplyRole();renderPanel();renderInspector();fitView();draw();}
+function libOpenLocal(id){const e=LIB.idx.local.find(q=>q.id===id);if(!e)return;if(!libLeaveCurrent())return;const t=localStorage.getItem(libKey(id));if(!t){toast('That saved galaxy is missing');return;}
+ netDisconnectQuiet();if(!loadProject(t,true))return;LIB.idx.cur={kind:'local',id};libSaveIdx();libAfterSwitch();try{localStorage.setItem('galaxyforge.v1',serialize());}catch(e){}toast('Opened '+e.name);}
+async function libOpenOnline(id){const e=LIB.idx.online.find(q=>q.id===id);if(!e)return;if(!libLeaveCurrent())return;const prev=NET.cfg;NET.cfg=Object.assign({},e.cfg);NET.rev=0;NET.dirty=false;
+ try{await netPull();}catch(err){NET.cfg=prev;saveNetCfg();throw err;}libTouchOnline();startNetTimer();libAfterSwitch();toast('Opened '+e.name);}
+function libNewGalaxy(){if(!libLeaveCurrent())return;netDisconnectQuiet();S=defaultState();D.grid=null;generateGalaxy();genDominions(5,.6,.6);libNewEntry();libAfterSwitch();toast('New galaxy created');}
+function libSaveAs(){if(NET.cfg){if(!confirm('Save a local copy of this online galaxy? It will not sync.'))return;}const e={id:libId(),name:(S.name||'Galaxy')+(NET.cfg?' (copy)':''),ts:Date.now(),n:S.systems.length};LIB.idx.local.unshift(e);if(!NET.cfg){LIB.idx.cur={kind:'local',id:e.id};}libStoreLocal(e);toast('Saved');}
+function libImportFile(){const i=h('input',{type:'file',accept:'.json,application/json',onchange:()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{if(!libLeaveCurrent())return;netDisconnectQuiet();if(loadProject(r.result,true)){libNewEntry();libAfterSwitch();toast('Imported '+S.name);}};r.readAsText(f);}});i.click();}
+function libDelete(kind,id){const L=LIB.idx[kind],i=L.findIndex(q=>q.id===id);if(i<0)return;const e=L[i];
+ if(!confirm(kind==='local'?`Delete “${e.name}” from this device? This can’t be undone.`:`Remove “${e.name}” from your list? You can rejoin later with the key.`))return;
+ L.splice(i,1);if(kind==='local')try{localStorage.removeItem(libKey(id));}catch(er){}
+ if(LIB.idx.cur&&LIB.idx.cur.id===id){LIB.idx.cur=null;if(kind==='online'&&NET.cfg){netDisconnectQuiet();netApplyRole();}}libSaveIdx();renderPanel();}
+function libRename(kind,id){const e=LIB.idx[kind].find(q=>q.id===id);if(!e)return;const n=prompt('Galaxy name',e.name);if(!n||!n.trim())return;e.name=n.trim().slice(0,60);
+ if(LIB.idx.cur&&LIB.idx.cur.id===id&&kind==='local'){S.name=e.name;draw();saveSoon();}libSaveIdx();renderPanel();}
+function libExport(id){const t=localStorage.getItem(libKey(id));const e=LIB.idx.local.find(q=>q.id===id);if(t&&e)saveBlob(new Blob([t],{type:'application/json'}),slug(e.name)+'.galaxy.json',false);}
+function libInit(){if(!LIB.idx.cur||(LIB.idx.cur.kind==='local'&&!libCurLocal())){if(!NET.cfg)libNewEntry();}LIB.ready=true;if(TAB==='gal')renderPanel();}
+const roleBadge=e=>e.role==='c'?'✦ Celestial':'⚑ '+(e.fname||'Faction');
+function tabGal(){const out=[];const cur=LIB.idx.cur;
+ const row=(kind,e)=>{const isCur=cur&&cur.kind===kind&&cur.id===e.id;
+  return h('div',{class:'item'+(isCur?' sel':''),style:'display:block'},
+   h('div',{class:'row'},h('b',{style:'flex:1'},e.name),isCur?h('span',{class:'meta',style:'color:#4cc2ff'},'● open'):null),
+   h('div',{class:'note'},`${e.n||'?'} systems · ${ago(e.ts)}${kind==='online'?' · '+roleBadge(e)+' · '+(e.cfg.u||'').replace('https://',''):''}`),
+   h('div',{class:'btns'},isCur?null:btn('Open',()=>kind==='local'?libOpenLocal(e.id):netRun('Opening',()=>libOpenOnline(e.id)),'sm pri'),btn('Rename',()=>libRename(kind,e.id),'sm'),
+    kind==='local'?btn('⭳ File',()=>libExport(e.id),'sm'):null,btn(kind==='local'?'Delete':'Remove',()=>libDelete(kind,e.id),'sm dng')));};
+ out.push(sec('My galaxies (on this device)',h('div',{class:'btns'},btn('✦ New galaxy',libNewGalaxy,'sm pri'),btn('💾 Save a copy',libSaveAs,'sm'),btn('📂 Import file',libImportFile,'sm')),
+  ...(LIB.idx.local.length?LIB.idx.local.map(e=>row('local',e)):[h('div',{class:'note'},'Nothing saved yet. Your current galaxy is saved automatically.')]),
+  h('div',{class:'note'},'Galaxies you make are saved here automatically as you edit them.')));
+ const kt=h('textarea',{rows:2,placeholder:'Paste a galaxy key (GFK2.…) to join an online galaxy',style:'width:100%;font:11px monospace'});
+ out.push(sec('Online galaxies',...(LIB.idx.online.length?LIB.idx.online.map(e=>row('online',e)):[h('div',{class:'note'},'You haven’t joined any online galaxies yet.')]),kt,
+  h('div',{class:'btns'},btn('Join with key',()=>{if(!kt.value.trim())return;if(!libLeaveCurrent())return;netRun('Joining',async()=>{await netJoin(kt.value);libAfterSwitch();});},'sm pri')),
+  h('div',{class:'note'},'To host one of your own, open the Keys tab.')));
+ if(window.galaxyApp){const box=h('div',{class:'note'},'…');out.push(sec('This app',box,h('div',{class:'btns'},
+   btn('Check for updates',async()=>{box.textContent='Checking…';const r=await galaxyApp.checkUpdate();box.textContent=r.status==='ready'?'Version '+r.version+' is downloaded — restart to install.':r.status==='available'?'Version '+r.version+' found — downloading. You’ll be asked to restart when it’s ready.':r.status==='none'?'You are on the latest version.':r.status==='error'?'⚠ Update check failed: '+r.message:'Updates only work in the installed app.';},'sm'),
+   btn('Restart & install',()=>galaxyApp.installUpdate(),'sm pri'),btn('Download latest installer',()=>galaxyApp.openLatest(),'sm'))));
+  galaxyApp.info().then(i=>{box.textContent='Version '+i.version+(i.downloaded?' · update '+i.downloaded+' ready to install':'')+(i.lastError?' · last update error: '+i.lastError:'');});}
+ return out;}
+setTimeout(libInit,900);
 
 /* ================= POLYFILL ================= */
 if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(Array.isArray(r)?r[0]:r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();};}
