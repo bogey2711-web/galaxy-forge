@@ -141,6 +141,7 @@ function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,
   if(SEL){let p=null,r=10;if(SEL.type==='system'){const s=sysArr[SEL.id];if(s)p=[X(s.x),Y(s.y)];}else if(SEL.type==='object'){const o=S.objects.find(q=>q.id===SEL.id);if(o){p=[X(o.x),Y(o.y)];r=Math.max(14,o.r*k*.8);}}
    if(p){ring(p[0],p[1],r+5,'#4cc2ff',1.8);c.setLineDash([3,3]);ring(p[0],p[1],r+10,'rgba(76,194,255,.6)',1);c.setLineDash([]);}}
   if(MSEL)for(const i of MSEL.systems){const s=sysArr[i];if(s)ring(X(s.x),Y(s.y),7,'#5ee0ff',1.5);}
+  if(TL.pick&&TL.pick.build){const B=TL.pick,ids=B.rt?[B.rt.from,...B.rt.via,B.rt.to]:(B.start!=null?[B.start]:[]);ids.forEach((v,q)=>{const s=sysArr[v];if(s)ring(X(s.x),Y(s.y),q===0||q===ids.length-1?10:8,'#7dffb0',q===0||q===ids.length-1?2.2:1.5);});}
   if(HOVER&&HOVER.type==='system'&&sysArr[HOVER.id]){const s=sysArr[HOVER.id];ring(X(s.x),Y(s.y),9,TL.pick?'#ffd36b':'rgba(255,255,255,.8)',1.4);}
   if(TL.pick&&SEL===null){}
   if(TL.tool==='brush'&&TL.cursor){const f=factionById(S.activeFaction);ring(TL.cursor[0],TL.cursor[1],TL.brush*k,TL.mode==='erase'?'#ff6b7a':(f?f.color:'#fff'),1.6);}

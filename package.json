@@ -1,7 +1,7 @@
 {
   "name": "galaxy-forge",
   "productName": "Galaxy Forge",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Procedural political galaxy map generator",
   "main": "main.js",
   "author": "bogey2711-web",

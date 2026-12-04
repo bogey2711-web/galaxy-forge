@@ -29,6 +29,20 @@ function renderInspector(){const el=$('#inspector');if(S&&MSEL&&!SEL){renderBulk
 
 /* ================= PICK MODE ================= */
 function startPick(msg,cb){TL.pick={cb};setTool('select');cvs.className='pick';const b=$('#banner');b.textContent=msg+'  ·  Esc to cancel';b.style.display='block';draw();}
+/* ---- build a route one stop at a time ---- */
+function startBuild(ext){setTool('select');TL.pick={build:true,rt:ext||null,start:null,isNew:!ext,snap:ext?JSON.stringify({from:ext.from,to:ext.to,via:ext.via}):null};cvs.className='pick';buildBanner();draw();}
+function buildBanner(){const B=TL.pick;if(!B||!B.build)return;const n=B.rt?2+B.rt.via.length:(B.start!=null?1:0);const b=$('#banner');
+ b.textContent=(n===0?'Click the START system':n===1?'Click the next stop':`${n} stops — click the next stop`)+'  ·  click the last stop again or press Enter to finish · Backspace undoes · Esc cancels';b.style.display='block';}
+function refreshRoutes(){if(window.refreshRouteUI&&TAB==='routes')window.refreshRouteUI();}
+function buildAdd(i){const B=TL.pick;if(!B||!B.build)return;let rt=B.rt;
+ if(!rt){if(B.start==null)B.start=i;else if(i!==B.start){rt=B.rt=newRoute(B.start,i,mkRng(Math.floor(Math.random()*4e9)));select('route',rt.id);TL.pick=B;}else return;}
+ else{if(i===rt.to){finishBuild();return;}rt.via.push(rt.to);rt.to=i;rt._path=null;}
+ buildBanner();refreshRoutes();draw();}
+function buildUndo(){const B=TL.pick;if(!B||!B.build)return;const rt=B.rt;
+ if(rt){if(rt.via.length){rt.to=rt.via.pop();rt._path=null;}else if(B.isNew){S.routes=S.routes.filter(r=>r!==rt);B.start=rt.from;B.rt=null;SEL=null;renderInspector();}}else B.start=null;
+ buildBanner();refreshRoutes();draw();}
+function finishBuild(){const B=TL.pick;if(!B||!B.build)return;const rt=B.rt;endPick();if(rt){toast(`Route built: ${rt.name} — ${routePath(rt).length} systems`,3000);select('route',rt.id);}saveSoon();refreshRoutes();draw();}
+function cancelBuild(){const B=TL.pick;if(!B||!B.build)return;if(B.rt&&B.isNew){S.routes=S.routes.filter(r=>r!==B.rt);SEL=null;renderInspector();}else if(B.rt&&B.snap){const o=JSON.parse(B.snap);Object.assign(B.rt,o);B.rt._path=null;}endPick();refreshRoutes();draw();}
 function endPick(){TL.pick=null;$('#banner').style.display='none';cvs.className=(TL.tool==='select')?'':'paint';draw();}
 
 /* ================= TOOLBAR ================= */
@@ -81,6 +95,7 @@ function endPtr(e){const p=evPos(e);PTS.delete(e.pointerId);cvs.style.cursor='';
  if(d&&d.type==='lasso'){const pts=TL.lasso;TL.lasso=[];if(pts.length>2)applyShape(pts);draw();return;}
  if(d&&(d.type==='label'||d.type==='obj')&&!click){saveSoon();return;}
  if(!click||dn.btn!==0)return;
+ if(TL.pick&&TL.pick.build){const i=hitSystem(p);if(i!=null)buildAdd(i);return;}
  if(TL.pick){const i=hitSystem(p);if(i!=null){const cb=TL.pick.cb;endPick();cb(i);}return;}
  switch(TL.tool){
   case'select':{const L=hitLabel(p);if(L&&L.kind==='sector'){select('sector',L.id);return;}const si=hitSystem(p);if(si!=null)return select('system',si);const oi=hitObject(p);if(oi!=null)return select('object',oi);const ri=hitRoute(p);if(ri!=null)return select('route',ri);const se=hitSector(p);if(se!=null)return select('sector',se);select(null);return;}
@@ -108,6 +123,7 @@ function hoverAt(p){const tip=$('#tip');let nh=null;
 /* ================= KEYBOARD ================= */
 window.addEventListener('keydown',e=>{const tag=(e.target.tagName||'').toLowerCase();const typing=tag==='input'&&e.target.type==='text'||tag==='textarea'||tag==='select';
  if(e.key===' '&&!typing)SPACE=true;
+ if(TL.pick&&TL.pick.build){if(e.key==='Enter'){finishBuild();return;}if(e.key==='Backspace'){buildUndo();e.preventDefault();return;}if(e.key==='Escape'){cancelBuild();return;}}
  if(e.key==='Escape'){if(!$('#modal').style.display||$('#modal').style.display==='none'){if(TL.pick)endPick();TL.poly=[];TL.lasso=[];if(TL.tool!=='select')setTool('select');else select(null);}else closeSystem();$('#lightbox').style.display='none';draw();return;}
  if(typing)return;
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redoAny():undoAny();return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redoAny();return;}
