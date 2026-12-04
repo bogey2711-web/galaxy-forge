@@ -13,7 +13,7 @@ function libNewEntry(){const e={id:libId(),name:S.name||'Galaxy',ts:Date.now(),n
 let libT=null;{const _ss=saveSoon;saveSoon=function(){_ss();clearTimeout(libT);libT=setTimeout(libSaveCur,2500);};}
 function libTouchOnline(){const c=NET.cfg;if(!c||!c.k)return;const key=c.u+'|'+c.g;let e=LIB.idx.online.find(q=>q.key===key);
  if(!e){e={id:libId(),key,cfg:null};LIB.idx.online.unshift(e);}e.cfg={u:c.u,g:c.g,s:c.s,k:c.k,f:c.f};e.name=S.name||e.name||'Online galaxy';e.role=c.k;e.fname=c.k==='f'?((factionById(c.f)||{}).name||''):'';e.ts=Date.now();e.n=S.systems.length;LIB.idx.cur={kind:'online',id:e.id};libSaveIdx();}
-function netDisconnectQuiet(){NET.cfg=null;NET.reqs=[];clearInterval(NET.timer);saveNetCfg();}
+function netDisconnectQuiet(){NET.newKey=null;NET.cfg=null;NET.reqs=[];clearInterval(NET.timer);saveNetCfg();}
 function libLeaveCurrent(){ // called before switching galaxy
  if(NET.cfg&&NET.dirty&&NET.cfg.k==='c'&&!confirm('This online galaxy has unpublished changes. Switch anyway and lose them?'))return false;
  if(NET.cfg&&NET.dirty&&NET.cfg.k==='f'){}

@@ -84,7 +84,7 @@ async function netHost(url,pw){url=url.trim().replace(/\/$/,'');if(!/^https:\/\/
  const r=await fetch(url+'/new',{method:'POST',headers:{'Content-Type':'application/json','X-Create-Password':pw},body:JSON.stringify({meta:buildMeta(),world:JSON.parse(serialize())})});let j=null;try{j=await r.json();}catch(e){}if(!r.ok)throw new Error((j&&j.error)||'Server error '+r.status);
  NET.cfg={u:url,g:j.gid,s:j.secret,k:'c',f:null};NET.rev=j.rev;NET.pk={};NET.issued=[];NET.last=Date.now();saveNetCfg();libTouchOnline();startNetTimer();netApplyRole();toast('Galaxy stored on your server — now create keys to share it');}
 async function netJoin(str){const k=parseKey(str);NET.cfg=k;NET.rev=0;try{await netPull();}catch(e){NET.cfg=null;netApplyRole();throw e;}libTouchOnline();startNetTimer();toast(NET.cfg.k==='c'?'Joined as a celestial':'Joined as '+((factionById(NET.cfg.f)||{}).name||'a faction'));}
-function netLeave(){if(!confirm('Disconnect from this shared galaxy? The local copy stays, but it will stop syncing.'))return;NET.cfg=null;NET.reqs=[];clearInterval(NET.timer);saveNetCfg();netApplyRole();}
+function netLeave(){NET.newKey=null;if(!confirm('Disconnect from this shared galaxy? The local copy stays, but it will stop syncing.'))return;NET.cfg=null;NET.reqs=[];clearInterval(NET.timer);saveNetCfg();netApplyRole();}
 async function netMakeKey(kind,fid){const c=NET.cfg;if(NET.dirty)await netPushWorld();const r=await api(c,'POST','/keys',kind==='c'?{role:'c'}:{role:'f',fid});if(kind==='f'&&!NET.issued.includes(fid))NET.issued.push(fid);return mkKeyStr({u:c.u,g:c.g,s:r.secret});}
 function startNetTimer(){clearInterval(NET.timer);NET.timer=setInterval(()=>{if(!NET.cfg||NET.busy||document.hidden)return;if(NET.dirty)return;netRun('Syncing',netPull);},90000);}
 function netInit(){let t=null;try{t=localStorage.getItem('galaxyforge.net');}catch(e){}if(!t)return;try{NET.cfg=JSON.parse(t);}catch(e){return;}netApplyRole();startNetTimer();netRun('Syncing',netPull);}
@@ -106,10 +106,10 @@ function tabNet(){const out=[];const c=NET.cfg;const copyBox=(val)=>{const ta=h(
    c.k==='c'?btn('⬆ Publish changes',()=>netRun('Publishing',async()=>{await netPushWorld();toast('Galaxy published');}),'sm pri'):btn('⬆ Save my changes',()=>netRun('Saving',async()=>{await netPushFaction();toast('Saved');}),'sm pri'),
    btn('Disconnect',netLeave,'sm dng'))));
  if(c.k==='c'){
-  const fsel=h('select',null,S.factions.map(f=>h('option',{value:f.id},f.name)));const keyOut=h('div');
+  const fsel=h('select',null,S.factions.map(f=>h('option',{value:f.id},f.name)));const keyOut=h('div');if(NET.newKey)keyOut.append(h('div',{class:'note',style:'color:#7be08a'},'New key for '+NET.newKey.label+' — copy it now and send it to them; it can’t be shown again.'),copyBox(NET.newKey.key));
   out.push(sec('Create a key',h('div',{class:'note'},'Celestial key: full access to edit the galaxy. Faction key: that faction only — it can rename and customise its own systems and planets, its ship classes, and its fleets’ ships, and send requests to you. Making a new faction key stops the old one for that faction working.'),
-   h('div',{class:'btns'},btn('✦ Celestial key',()=>netRun('Creating key',async()=>{keyOut.innerHTML='';keyOut.append(copyBox(await netMakeKey('c')));}),'sm')),
-   h('div',{class:'row'},fsel,btn('⚑ Faction key',()=>netRun('Creating key',async()=>{const fid=+fsel.value;if(NET.dirty&&!confirm('Making a faction key also publishes your unpublished changes. Continue?'))return;keyOut.innerHTML='';keyOut.append(copyBox(await netMakeKey('f',fid)));}),'sm')),keyOut,
+   h('div',{class:'btns'},btn('✦ Celestial key',()=>netRun('Creating key',async()=>{NET.newKey={label:'a celestial',key:await netMakeKey('c')};}),'sm')),
+   h('div',{class:'row'},fsel,btn('⚑ Faction key',()=>netRun('Creating key',async()=>{const fid=+fsel.value;if(NET.dirty&&!confirm('Making a faction key also publishes your unpublished changes. Continue?'))return;NET.newKey={label:(factionById(fid)||{}).name||'a faction',key:await netMakeKey('f',fid)};}),'sm')),keyOut,
    h('div',{class:'note'},'Keys issued: '+(S.factions.filter(f=>NET.issued.includes(f.id)).map(f=>f.name).join(', ')||'no faction keys yet'))));
   const pend=NET.reqs.filter(r=>r._pending);const ask=()=>prompt('Reason to show the player (optional)')||'';
   const bulk=(list,ok,label)=>{if(!list.length)return;if(!ok){const n=ask();return netRun('Denying',()=>netDecideMany(list,false,n));}if(confirm(`Approve ${list.length} request(s)${label?' — '+label:''}?`))netRun('Approving',()=>netDecideMany(list,true));};
