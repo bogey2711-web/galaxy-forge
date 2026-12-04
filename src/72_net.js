@@ -67,13 +67,18 @@ function netMarkDirty(){if(!NET.cfg||NET.quiet)return;NET.dirty=true;if(netLocke
 {const _ss=saveSoon;saveSoon=function(){_ss();netMarkDirty();};}
 /* ---- requests ---- */
 async function netSendRequest(r){await api(NET.cfg,'POST','/requests',r);}
-async function netDecide(req,ok,note){const c=NET.cfg;if(ok){
-  if(req.type==='claim'){const e=claimCheck(req.fid,req.sys);if(e)throw new Error('Can’t approve: '+e);claimSystemsFor(req.fid,[req.sys]);}
-  else if(req.type==='move'){const f=(S.fleets||[]).find(q=>q.id===req.fleet);if(!f||f.faction!==req.fid)throw new Error('That fleet no longer exists');if(!S.systems[req.to])throw new Error('Bad destination');
-   const from=f.dock&&f.dock.sys!=null?f.dock.sys:(f.route?f.route.to:req.to);
-   if(req.mode==='travel'){f.status='route';f.route={mode:'dest',rid:null,from,to:req.to,t:0};f.dock={sys:from,loc:'sys'};}else{f.status='docked';f.dock={sys:req.to,loc:'sys'};f.route=null;f.pos=null;}f._pk=null;}
-  await netPushWorld();}
- await api(c,'POST','/decide',{id:req.id,ok,note});NET.reqs=NET.reqs.filter(q=>q.id!==req.id);draw();}
+function applyReq(req){if(req.type==='claim'){const e=claimCheck(req.fid,req.sys);if(e)throw new Error(e);claimSystemsFor(req.fid,[req.sys]);}
+ else if(req.type==='move'){const f=(S.fleets||[]).find(q=>q.id===req.fleet);if(!f||f.faction!==req.fid)throw new Error('that fleet no longer exists');if(!S.systems[req.to])throw new Error('bad destination');
+  const from=f.dock&&f.dock.sys!=null?f.dock.sys:(f.route?f.route.to:req.to);
+  if(req.mode==='travel'){f.status='route';f.route={mode:'dest',rid:null,from,to:req.to,t:0};f.dock={sys:from,loc:'sys'};}else{f.status='docked';f.dock={sys:req.to,loc:'sys'};f.route=null;f.pos=null;}f._pk=null;}}
+/* decide one or many requests: approvals are applied together and published once; requests that can't be applied stay pending */
+async function netDecideMany(reqs,ok,note){const c=NET.cfg;let done=[],fail=[];
+ if(ok){const list=[...reqs].sort((a,b)=>(a.type==='move'?0:1)-(b.type==='move'?0:1));for(const r of list){try{applyReq(r);done.push(r);}catch(e){fail.push(reqText(r)+' — '+e.message);}}if(done.length)await netPushWorld();}
+ else done=[...reqs];
+ for(const r of done)await api(c,'POST','/decide',{id:r.id,ok,note});
+ const ids=new Set(done.map(r=>r.id));NET.reqs=NET.reqs.filter(q=>!ids.has(q.id));draw();
+ toast((ok?'Approved ':'Denied ')+done.length+(fail.length?` · ${fail.length} couldn’t be applied and stay pending`:''),fail.length?6000:2500);if(fail.length)console.warn(fail);}
+const netDecide=(req,ok,note)=>netDecideMany([req],ok,note);
 /* ---- host / join / keys ---- */
 async function netHost(url,pw){url=url.trim().replace(/\/$/,'');if(!/^https:\/\//.test(url))throw new Error('Server address should start with https://');if(!pw)throw new Error('Enter the create password you set on the server');
  const r=await fetch(url+'/new',{method:'POST',headers:{'Content-Type':'application/json','X-Create-Password':pw},body:JSON.stringify({meta:buildMeta(),world:JSON.parse(serialize())})});let j=null;try{j=await r.json();}catch(e){}if(!r.ok)throw new Error((j&&j.error)||'Server error '+r.status);
@@ -106,12 +111,24 @@ function tabNet(){const out=[];const c=NET.cfg;const copyBox=(val)=>{const ta=h(
    h('div',{class:'btns'},btn('✦ Celestial key',()=>netRun('Creating key',async()=>{keyOut.innerHTML='';keyOut.append(copyBox(await netMakeKey('c')));}),'sm')),
    h('div',{class:'row'},fsel,btn('⚑ Faction key',()=>netRun('Creating key',async()=>{const fid=+fsel.value;if(NET.dirty&&!confirm('Making a faction key also publishes your unpublished changes. Continue?'))return;keyOut.innerHTML='';keyOut.append(copyBox(await netMakeKey('f',fid)));}),'sm')),keyOut,
    h('div',{class:'note'},'Keys issued: '+(S.factions.filter(f=>NET.issued.includes(f.id)).map(f=>f.name).join(', ')||'no faction keys yet'))));
-  const pend=NET.reqs.filter(r=>r._pending);
-  out.push(sec(`Requests (${pend.length})`,...(pend.length?pend.map(r=>{const fcn=factionById(r.fid);const err=r.type==='claim'?claimCheck(r.fid,r.sys):null;
-   return h('div',{class:'item',style:'display:block'},h('div',null,h('b',{style:`color:${fcn?fcn.color:'#fff'}`},fcn?fcn.name:'?'),' — ',reqText(r)),
+  const pend=NET.reqs.filter(r=>r._pending);const ask=()=>prompt('Reason to show the player (optional)')||'';
+  const bulk=(list,ok,label)=>{if(!list.length)return;if(!ok){const n=ask();return netRun('Denying',()=>netDecideMany(list,false,n));}if(confirm(`Approve ${list.length} request(s)${label?' — '+label:''}?`))netRun('Approving',()=>netDecideMany(list,true));};
+  const ACT=[['claim','claims'],['move','moves']];
+  const one=r=>{const fcn=factionById(r.fid);const err=r.type==='claim'?claimCheck(r.fid,r.sys):null;
+   return h('div',{class:'item',style:'display:block'},h('div',null,reqText(r)),
     r.type==='claim'?h('div',{class:'note'},(S.systems[r.sys]&&S.systems[r.sys]._own?'Currently held by '+ownerName(S.systems[r.sys]._own)+'. ':'Unclaimed. ')+(err?'⚠ '+err:'✓ adjacent, fleet present')):null,
     r.note?h('div',{class:'note'},'“'+r.note+'”'):null,
-    h('div',{class:'btns'},btn('Approve',()=>netRun('Approving',()=>netDecide(r,true)),'sm pri'),btn('Deny',()=>{const n=prompt('Reason (optional)')||'';netRun('Denying',()=>netDecide(r,false,n));},'sm dng'),btn('⌖',()=>{const s=S.systems[r.sys!=null?r.sys:r.to];if(s)flyTo(s.x,s.y,2);},'sm')));}):[h('div',{class:'note'},'No pending requests.')])));
+    h('div',{class:'btns'},btn('Approve',()=>netRun('Approving',()=>netDecideMany([r],true)),'sm pri'),btn('Deny',()=>bulk([r],false),'sm dng'),btn('⌖',()=>{const s=S.systems[r.sys!=null?r.sys:r.to];if(s)flyTo(s.x,s.y,2);},'sm')));};
+  const allBar=pend.length?[h('div',{class:'btns'},btn(`✓ Approve all (${pend.length})`,()=>bulk(pend,true,'everything'),'sm pri'),btn(`✕ Deny all (${pend.length})`,()=>bulk(pend,false),'sm dng')),
+   ...ACT.map(([t,lb])=>{const l=pend.filter(r=>r.type===t);return l.length?h('div',{class:'btns'},btn(`✓ All ${lb} (${l.length})`,()=>bulk(l,true,'all '+lb),'sm'),btn(`✕ All ${lb} (${l.length})`,()=>bulk(l,false),'sm dng')):null;})]:[];
+  NET.open=NET.open||new Set();
+  const groups=S.factions.map(f=>[f,pend.filter(r=>r.fid===f.id)]).filter(g=>g[1].length);
+  out.push(sec(`Requests (${pend.length})`,...(pend.length?[...allBar,...groups.map(([f,list])=>{const open=NET.open.has(f.id);
+   return h('div',{style:`border:1px solid ${f.color};border-radius:8px;margin:8px 0;padding:6px 8px`},
+    h('div',{class:'row',style:'cursor:pointer',onclick:()=>{open?NET.open.delete(f.id):NET.open.add(f.id);renderPanel();}},h('span',null,open?'▾':'▸'),h('b',{style:`color:${f.color};flex:1`},f.name),h('span',{class:'meta'},list.length+' request'+(list.length>1?'s':''))),
+    h('div',{class:'btns'},btn('✓ All',()=>bulk(list,true,f.name),'sm pri'),btn('✕ All',()=>bulk(list,false),'sm dng'),
+     ...ACT.map(([t,lb])=>{const l=list.filter(r=>r.type===t);return l.length?[btn(`✓ ${lb} (${l.length})`,()=>bulk(l,true,f.name+' '+lb),'sm'),btn(`✕ ${lb} (${l.length})`,()=>bulk(l,false),'sm dng')]:null;})),
+    ...(open?list.map(one):[]));})]:[h('div',{class:'note'},'No pending requests.')])));
   const ST=h('div');const drawST=()=>{ST.innerHTML='';shipTypes().forEach((t,i)=>ST.append(h('div',{class:'row',style:'gap:4px'},h('input',{type:'text',value:t[1],style:'flex:1',oninput:e=>{ensureTypes()[i][1]=e.target.value;saveSoon();}}),h('span',{class:'meta'},t[0]),btn('✕',()=>{if(S.fleets&&S.fleets.some(f=>f.ships.some(s=>s.type===t[0]))&&!confirm('Ships use this type. Remove anyway?'))return;ensureTypes().splice(i,1);saveSoon();drawST();},'sm dng'))));};drawST();
   const nt=h('input',{type:'text',placeholder:'New type, e.g. Dreadnought',style:'flex:1'});
   out.push(sec('Ship types (set by the galaxy owner)',h('div',{class:'note'},'Factions pick their ship classes from these types. Rename or add types here.'),ST,h('div',{class:'row'},nt,btn('+ Add',()=>{const nm=nt.value.trim();if(!nm)return;const T=ensureTypes();let id=nm.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'type';while(T.some(t=>t[0]===id))id+='2';T.push([id,nm]);nt.value='';saveSoon();drawST();},'sm'))));}
