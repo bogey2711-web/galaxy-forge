@@ -147,20 +147,30 @@ function tabDisplay(){const t=(label,key)=>fCheck(label,S.show,key,draw);
 /* ---- Export tab ---- */
 const EXP={scope:'full',size:4096,aspect:'1:1',detail:1300,fmt:'png',transparent:false,set:{full:true,political:false,regions:false,routes:false,terr:false,systems:false,objects:false}};
 const PRESETS={
- full:{label:'Full map (as shown)',file:'map'},
+ full:{label:'Full map (uses the component list above)',file:'map'},
  political:{label:'Political map (territories & sectors, no background)',file:'political',cfg:{show:{stars:false,dust:false,objects:false,lanes:false,routes:false,legend:false,regionFill:false,regionBorders:false,regionLabels:false,sectorTint:true,factions:true,factionNames:true,systemNames:false,grid:false,gridLabels:false,body:true,wormholeLinks:false},opt:{dotMode:'faction'}}},
  regions:{label:'Region map (bands & tags)',file:'regions',cfg:{show:{stars:false,dust:false,objects:false,lanes:false,routes:false,legend:false,factions:false,sectorTint:false,systemNames:false,sectorLabels:false,systems:false,grid:false,gridLabels:false,wormholeLinks:false},opt:{regionOpacity:.85}}},
  routes:{label:'Trade-route map (lanes, routes, systems)',file:'routes',cfg:{show:{regionFill:false,regionBorders:false,regionLabels:false,factions:false,sectorTint:false,objects:false,sectorLabels:false,unknown:false,routeNames:true}}},
  terr:{label:'Faction territories only (transparent)',file:'territories',cfg:{show:{stars:false,dust:false,body:false,glow:false,grid:false,gridLabels:false,regionFill:false,regionBorders:false,regionLabels:false,unknown:false,sectorBorders:false,sectorLabels:false,objects:false,lanes:false,routes:false,systems:false,legend:false,title:false,tagline:false,scale:false,credit:false,factions:true,factionNames:true},transparent:true}},
  systems:{label:'Systems & labels only (transparent)',file:'systems',cfg:{show:{stars:false,dust:false,body:false,glow:false,grid:false,gridLabels:false,regionFill:false,regionBorders:false,regionLabels:false,unknown:false,sectorBorders:false,objects:false,lanes:false,routes:false,factions:false,legend:false,title:false,tagline:false,scale:false,credit:false},transparent:true}},
  objects:{label:'Nebulae & special objects only (transparent)',file:'objects',cfg:{show:{stars:false,dust:false,body:false,glow:false,grid:false,gridLabels:false,regionFill:false,regionBorders:false,regionLabels:false,unknown:false,sectorBorders:false,sectorLabels:false,lanes:false,routes:false,systems:false,factions:false,legend:false,title:false,tagline:false,scale:false,credit:false},transparent:true}}};
-function tabExport(){const prev=h('div',{id:'expPrev'});const status=h('div',{class:'note',id:'expStatus'});
+const COMPONENTS=[['Background',[['stars','Background stars'],['dust','Swirling dust'],['body','Galaxy body & halo'],['glow','Star-density glow']]],
+ ['Grid',[['grid','Grid lines'],['gridLabels','Grid letters & numbers']]],
+ ['Regions',[['regionFill','Region colours / shading'],['regionBorders','Region borders'],['regionLabels','Region tags'],['unknown','Unknown regions cut-out']]],
+ ['Sectors',[['sectorView','Sector view (master switch)'],['sectorFill','Sector colour fill'],['sectorBorders','Sector borders'],['sectorLabels','Sector names'],['sectorTint','Sector tint by faction']]],
+ ['Map content',[['objects','Nebulae & special objects'],['objectNames','Object names'],['wormholeLinks','Wormhole links'],['lanes','Minor hyperlanes'],['routes','Trade routes'],['routeNames','Route names on map'],['systems','Star systems'],['systemNames','System names'],['capitals','Capital markers'],['structures','Station / Dyson markers']]],
+ ['Politics',[['factions','Faction territories'],['factionNames','Faction names']]],
+ ['Text & frame',[['title','Title & subtitle'],['tagline','Tagline'],['legend','Route legend'],['scale','Scale key'],['credit','Credit line']]]];
+function tabExport(){const prev=h('div',{id:'expPrev'});if(!EXP.comp)EXP.comp=Object.assign({},S.show);const status=h('div',{class:'note',id:'expStatus'});
  const sizes=[1024,2048,3072,4096,6144,8192].map(v=>[v,v+' px wide'+(v>=8192?' (heavy)':'')]);
  return[sec('Image',fSelect('Area',EXP,'scope',[['full','Whole galaxy (fitted)'],['view','Current view on screen']]),fSelect('Width',EXP,'size',sizes),fSelect('Aspect (whole galaxy)',EXP,'aspect',[['1:1','Square 1:1'],['4:3','Landscape 4:3'],['3:2','Landscape 3:2'],['16:9','Widescreen 16:9'],['3:4','Portrait 3:4'],['9:16','Tall 9:16']]),
    fSelect('Label detail',EXP,'detail',[[900,'Compact — few labels'],[1300,'Standard'],[2000,'Detailed — many labels'],[3000,'Maximum — every name that fits']]),fSelect('Format',EXP,'fmt',[['png','PNG'],['jpeg','JPEG'],['webp','WebP']]),fCheck('Transparent background (PNG / WebP)',EXP,'transparent'),
    h('div',{class:'note'},'Titles, legend, grid and every layer toggle follow your Display settings, so what you see is what you export.')),
+  sec('Whole-map components',h('div',{class:'note'},'Tick what appears on the “Full map” image. It starts as your current map view; every box is independent of the on-screen display.'),
+   h('div',{class:'btns'},btn('Match current view',()=>{EXP.comp=Object.assign({},S.show);renderPanel();},'sm'),btn('All on',()=>{COMPONENTS.forEach(g=>g[1].forEach(([k])=>EXP.comp[k]=true));renderPanel();},'sm'),btn('All off',()=>{COMPONENTS.forEach(g=>g[1].forEach(([k])=>EXP.comp[k]=false));renderPanel();},'sm')),
+   ...COMPONENTS.flatMap(([g,items])=>[h('div',{class:'mut',style:'margin:8px 0 2px;font-size:11px;letter-spacing:.08em;text-transform:uppercase'},g),...items.map(([k,l])=>fCheck(l,EXP.comp,k))])),
   sec('Export set',...Object.entries(PRESETS).map(([k,p])=>fCheck(p.label,EXP.set,k)),
-   h('div',{class:'btns'},btn('⭳ Export selected images',exportSelected,'pri'),btn('Export current view (quick)',()=>{const o=Object.assign({},EXP);exportOne(PRESETS.full,{scope:'view',size:o.size});},'sm')),status,prev),
+   h('div',{class:'btns'},btn('⭳ Export selected images',exportSelected,'pri'),btn('Export current view (quick, uses components above)',()=>{const o=Object.assign({},EXP);exportOne(PRESETS.full,{scope:'view',size:o.size});},'sm')),status,prev),
   sec('System sheet',h('div',{class:'note'},'Open any system (double-click it on the map) and use “Save system image” to export its orbital diagram.'))];}
 
 /* ---- Sectors tab ---- */

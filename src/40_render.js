@@ -172,7 +172,9 @@ function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,
   const bw=w+26,bh=lh*(rows.length+1.6)+8,x0=26,y0=ty+8;c.fillStyle=T.legendBg;c.strokeStyle=T.legendLine;c.lineWidth=1;c.beginPath();c.roundRect(x0,y0,bw,bh,8);c.fill();c.stroke();
   c.fillStyle=T.title;c.font=`600 ${fs*1.15}px ${fam}`;c.fillText(S.legendTitle||'Major Trade Routes of the Galaxy',x0+13,y0+lh*1.1);c.font=`500 ${fs}px ${fam}`;
   rows.forEach((r,i)=>{const yy=y0+lh*(2.1+i);c.fillStyle='#000';c.strokeStyle=r.color;c.lineWidth=1.2;c.beginPath();c.arc(x0+19,yy-fs*.3,7,0,TAU);c.fill();c.stroke();c.fillStyle='#fff';c.font=`700 ${fs*.85}px ${fam}`;c.textAlign='center';c.fillText(r.num,x0+19,yy-fs*.3+3.3);c.textAlign='left';c.font=`500 ${fs}px ${fam}`;c.fillStyle=T.title;c.fillText(r.name,x0+33,yy);});}
- if(sh.scale){const px=gcw*k;if(px>10&&px<vw){c.fillStyle=T.title;c.font=`500 ${11.5*ls}px ${fam}`;const base=vh-16;c.fillText(`1 square equals ${Number(O.lyPerSquare).toLocaleString('en-US')} light-years`,26,base-8);c.strokeStyle=T.title;c.lineWidth=1.2;c.beginPath();c.moveTo(26,base);c.lineTo(26,base+5);c.lineTo(26+px,base+5);c.lineTo(26+px,base);c.stroke();}}
+ if(sh.scale){const px=gcw*k;if(px>10&&px<vw){const fs=11.5*ls,label=`1 square equals ${Number(O.lyPerSquare).toLocaleString('en-US')} light-years`;c.font=`500 ${fs}px ${fam}`;const tw=c.measureText(label).width,bw=Math.max(tw,px)+26,bh=fs*1.5+24,x0=26,y0=vh-34-bh-(opt.export?0:50);
+  c.fillStyle=T.legendBg;c.strokeStyle=T.legendLine;c.lineWidth=1;c.beginPath();c.roundRect(x0,y0,bw,bh,8);c.fill();c.stroke();
+  c.fillStyle=T.title;c.fillText(label,x0+13,y0+fs*1.25);c.strokeStyle=T.title;c.lineWidth=1.2;const by=y0+bh-12;c.beginPath();c.moveTo(x0+13,by-5);c.lineTo(x0+13,by);c.lineTo(x0+13+px,by);c.lineTo(x0+13+px,by-5);c.stroke();}}
  if(sh.credit&&S.credit){c.font=`500 ${10.5*ls}px ${fam}`;c.fillStyle=T.gridText;c.textAlign='right';c.fillText(S.credit,vw-26,vh-14);c.textAlign='left';}
 }
 const s2w=(sx,sy)=>[(sx-cssW/2)/V.k+V.x,(sy-cssH/2)/V.k+V.y];

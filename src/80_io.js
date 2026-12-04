@@ -19,7 +19,7 @@ async function exportOne(preset,over){const E=Object.assign({},EXP,over||{});con
  else{const[aw,ah]=E.aspect.split(':').map(Number);vw=+E.detail;vh=vw*ah/aw;H=Math.round(W*ah/aw);pr=W/vw;view={x:0,y:0,k:Math.min(vw,vh)/(FRAME*1.06)};}
  if(W*H>16384*16384*.9||W>16384||H>16384)throw new Error('Image too large');
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');if(!c)throw new Error('Canvas unavailable');
- const cfg=preset.cfg||{};const transparent=!!(cfg.transparent||(E.transparent&&E.fmt!=='jpeg'));
+ const cfg=preset===PRESETS.full?{show:Object.assign({},EXP.comp||S.show)}:(preset.cfg||{});const transparent=!!(cfg.transparent||(E.transparent&&E.fmt!=='jpeg'));
  render(c,vw,vh,view,pr,{export:true,show:cfg.show,opt:cfg.opt,transparent});
  const blob=await new Promise(res=>cv.toBlob(res,'image/'+E.fmt,.93));if(!blob)throw new Error('This browser could not encode an image that large — pick a smaller width.');
  const name=`${slug(S.name)}-${preset.file}.${E.fmt==='jpeg'?'jpg':E.fmt}`;
