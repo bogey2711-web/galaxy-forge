@@ -10,7 +10,7 @@ const btn=(label,fn,cls,title)=>h('button',{class:'btn '+(cls||''),onclick:fn,ti
 const sec=(title,...kids)=>h('div',{class:'sec'},title?h('h3',null,title):null,kids);
 function toast(msg,ms){const t=$('#toast');t.textContent=msg;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms||2600);}
 function flyTo(x,y,k){V.x=x;V.y=y;if(k)V.k=Math.max(V.k,k);draw();}
-function fitView(){const m=Math.min(cssW,cssH);V.x=0;V.y=0;V.k=m/(FRAME*1.06);draw();}
+function fitView(){const rs=keyReserve(cvs.getContext('2d'),cssW,cssH),m=Math.min(cssW-rs,cssH);V.k=m/(FRAME*1.06);V.y=0;V.x=rs?(cssW/2-(cssW-rs)/2)/V.k:0;draw();}
 function resize(){const r=cvs.parentElement.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2.5);cssW=r.width;cssH=r.height;cvs.width=Math.round(cssW*dpr);cvs.height=Math.round(cssH*dpr);draw();}
 
 /* ================= PANELS ================= */

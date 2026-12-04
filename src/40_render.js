@@ -46,7 +46,7 @@ function buildGlow(){const GS=720,sc=GS/FRAME,cv=document.createElement('canvas'
  const warm=sprite('#ffc27a'),mid=sprite('#9fb4ff'),cool=sprite('#6a8cff');
  for(const s of S.systems){const rho=Math.hypot(s.x,s.y)/samp(D.silh,Math.atan2(s.y,s.x));const sp=rho<.28?warm:rho<.62?mid:cool;g.drawImage(sp,(s.x+FRAME/2)*sc-rad,(s.y+FRAME/2)*sc-rad,rad*2,rad*2);}
  D.glow=cv;}
-function drawMapKey(c,vw,vh,k,ls,fam,T,sh,O,ex,ty){
+function drawMapKey(c,vw,vh,k,ls,fam,T,sh,O,ex,ty,dry){
  const rows=[];const H=t=>rows.push({h:t});const R=(draw,label)=>rows.push({draw,label});
  const fs=11*ls,rh=fs*1.62;
  if(sh.regionFill&&S.regions.length){H('Regions');const n=S.regions.length,shade=O.regionStyle==='shade';S.regions.forEach((rg,i)=>R((x,y)=>{c.fillStyle=shade?`rgba(${T.shade||'0,0,0'},${(O.shadeMax*(n>1?i/(n-1):0)+.08).toFixed(3)})`:rgba(rg.color,Math.max(.5,O.regionOpacity));c.fillRect(x-8,y-6,16,12);c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=1;c.strokeRect(x-8,y-6,16,12);},rg.name));
@@ -67,7 +67,7 @@ function drawMapKey(c,vw,vh,k,ls,fam,T,sh,O,ex,ty){
   [['blackhole','#ffa24a',10,'Black hole'],['smbh','#ffb060',10,'Supermassive black hole'],['pulsar','#7fe6ff',8,'Pulsar / neutron star'],['cluster','#bcd4ff',20,'Star cluster'],['globular','#ffe0a8',16,'Globular cluster'],['wormhole','#b48cff',9,'Wormhole'],['anomaly','#ff7ad9',14,'Spatial anomaly'],['megastructure','#ffd36b',11,'Megastructure'],['graveyard','#9aa7b8',14,'Ship graveyard']].forEach(([kd,cl,r,l])=>{if(kinds.has(kd))sym.push([ic(kd,cl,r),l]);});}
  if(sym.length){H('Symbols');sym.forEach(([d,l])=>R(d,l));}
  if(!rows.length)return;
- c.font=`500 ${fs}px ${fam}`;let w=0;for(const r of rows)w=Math.max(w,c.measureText(r.label||'').width+40,r.h?c.measureText(r.h).width+26:0);w=Math.max(w,120);
+ c.font=`500 ${fs}px ${fam}`;let w=0;for(const r of rows)w=Math.max(w,c.measureText(r.label||'').width+40,r.h?c.measureText(r.h).width+26:0);w=Math.max(w,120);if(dry)return w+16;
  const q=clamp(vw*.044,20,76)*.58;c.font=`500 ${q}px ${fam}`;const taglineLines=sh.tagline&&S.tagline?Math.max(1,wrapLines(c,S.tagline,vw*.4).length):0;
  let y0=(sh.tagline&&S.tagline?24+q*1.05*taglineLines+14:24),avail=vh-y0-(ex?46:110);
  // fit: drop rows from the end if the box is too tall
@@ -79,8 +79,10 @@ function drawMapKey(c,vw,vh,k,ls,fam,T,sh,O,ex,ty){
   c.save();r.draw(x0+25,y);c.restore();c.font=`500 ${fs}px ${fam}`;c.fillStyle=T.title;c.fillText(r.label,x0+42,y+fs*.35);y+=rh;}
  if(cut<rows.length){c.font=`500 ${fs*.9}px ${fam}`;c.fillStyle=T.gridText;c.fillText('…',x0+13,y+rh*.3);}
  c.restore();}
+function keyReserve(c,vw,vh){const O=S.opt,T=THEMES[O.theme]||THEMES.holo,fam=`"${O.font}","Barlow Condensed",sans-serif`;if(!S.show.mapKey)return 0;const w=drawMapKey(c,vw,vh,1,O.labelScale,fam,T,S.show,O,false,0,true);return w?w+44:0;}
 function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,opt.opt||{});const T=THEMES[O.theme]||THEMES.holo;const sh=Object.assign({},S.show,opt.show||{});
- const ex=!!opt.export,k=view.k,vx=view.x,vy=view.y,fam=`"${O.font}","Barlow Condensed",sans-serif`,ls=O.labelScale;
+ const ex=!!opt.export,vy=view.y,fam=`"${O.font}","Barlow Condensed",sans-serif`,ls=O.labelScale;let k=view.k,vx=view.x;
+ if(opt.fit&&sh.mapKey){const kw=drawMapKey(c,vw,vh,k,ls,fam,T,sh,O,true,0,true);if(kw){const reserve=kw+44;k=Math.min(vw-reserve,vh)/(FRAME*1.06);vx=(vw/2-(vw-reserve)/2)/k;}}
  const X=x=>(x-vx)*k+vw/2,Y=y=>(y-vy)*k+vh/2;
  const HITL=ex?null:{sys:[],obj:[],lab:[]};
  c.setTransform(pr,0,0,pr,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.setLineDash([]);c.textAlign='left';c.textBaseline='alphabetic';

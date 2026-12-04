@@ -20,7 +20,7 @@ async function exportOne(preset,over){const E=Object.assign({},EXP,over||{});con
  if(W*H>16384*16384*.9||W>16384||H>16384)throw new Error('Image too large');
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');if(!c)throw new Error('Canvas unavailable');
  const cfg=preset===PRESETS.full?{show:Object.assign({},EXP.comp||S.show)}:(preset.cfg||{});const transparent=!!(cfg.transparent||(E.transparent&&E.fmt!=='jpeg'));
- render(c,vw,vh,view,pr,{export:true,show:cfg.show,opt:cfg.opt,transparent});
+ render(c,vw,vh,view,pr,{export:true,show:cfg.show,opt:cfg.opt,transparent,fit:E.scope!=='view'});
  const blob=await new Promise(res=>cv.toBlob(res,'image/'+E.fmt,.93));if(!blob)throw new Error('This browser could not encode an image that large — pick a smaller width.');
  const name=`${slug(S.name)}-${preset.file}.${E.fmt==='jpeg'?'jpg':E.fmt}`;
  const prev=$('#expPrev');if(prev){prev.innerHTML='';const img=h('img',{src:URL.createObjectURL(blob),style:'max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:6px;background:repeating-conic-gradient(#222 0 25%,#333 0 50%) 0 0/16px 16px'});prev.append(img);}
