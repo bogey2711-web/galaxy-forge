@@ -243,9 +243,9 @@ function defaultState(){return{
  params:{seed:randSeed(),shape:'spiral',dir:1,nSystems:1100,nSectors:26,arms:4,twist:2.2,bulge:.8,armStr:.75,elong:.88,rot:20,rough:.1,spacing:.55,nameStyle:'opera',
   nNebulae:16,nHoles:7,nClusters:9,nWormholes:2,nAnomalies:6,centerBH:true,settle:1},
  regions:DEFREG(),unknown:{enabled:true,name:'Unknown Regions',color:'#7a6ad8',start:150,span:62,inner:.7},
- systems:[],sectors:[],objects:[],routes:[],factions:[],activeFaction:0,nextId:1,
+ systems:[],sectors:[],objects:[],routes:[],fleets:[],factions:[],activeFaction:0,nextId:1,
  show:{title:true,tagline:true,legend:true,scale:true,credit:true,stars:true,dust:true,grid:true,gridLabels:true,body:true,regionFill:true,regionBorders:true,regionLabels:true,unknown:true,
-  glow:true,factionCaps:true,mapKey:true,sectorView:false,sectorBorders:true,sectorFill:true,structures:true,sectorLabels:true,objects:true,objectNames:true,lanes:true,routes:true,routeNames:false,systems:true,systemNames:true,factions:true,factionNames:true,sectorTint:false,capitals:true,wormholeLinks:true},
+  fleets:true,fleetAreas:true,fleetNames:true,glow:true,factionCaps:true,mapKey:true,sectorView:false,sectorBorders:true,sectorFill:true,structures:true,sectorLabels:true,objects:true,objectNames:true,lanes:true,routes:true,routeNames:false,systems:true,systemNames:true,factions:true,factionNames:true,sectorTint:false,capitals:true,wormholeLinks:true},
  opt:{regionStyle:'color',glow:.6,glowSize:1,shadeMax:.42,sectorFill:.14,drawIntoSelected:false,theme:'holo',font:'Barlow Condensed',labelScale:1,dotScale:1,dotMode:'star',regionOpacity:.5,sectorOpacity:1,terrOpacity:.26,terrBorder:2.2,gridCells:20,lyPerSquare:5000,roughReg:.09,laneLevel:2,sysLabels:'auto',sysLabelMin:0,routeCount:5,routeWind:.35,routeHop:10,controlShare:.5,clipGalaxy:true,claimReplace:false,claimSteal:false},
  gridRLE:null};}
 
@@ -398,7 +398,7 @@ function generateGalaxy(){const P=S.params;const rng=mkRng(hashStr('g|'+P.seed))
   return{id:i,x:+p.x.toFixed(1),y:+p.y.toFixed(1),name:uniqName(()=>genName(P.nameStyle,nrng),used),seed:Math.floor(rng()*4e9),sett:+sett.toFixed(2)};});
  const cen=kmeans(S.systems,P.nSectors,rng);const su=new Set();
  S.sectors=cen.map((c,i)=>({id:i+1,x:+c.x.toFixed(1),y:+c.y.toFixed(1),name:uniqName(()=>sectorName(P.nameStyle,nrng),su),color:null}));D.secGrid=null;
- S.nextId=1;S.factions=[];S.activeFaction=0;
+ S.nextId=1;S.factions=[];S.fleets=[];S.activeFaction=0;
  S.systems.forEach(s=>{delete s._d;});
  rebuildDerived();
  genObjects(rng);genRoutes(S.opt.routeCount,rng);rebuildDerived();}
@@ -483,12 +483,12 @@ function ensureCapitals(){S.systems.forEach(s=>{s._fcap=0;});
 const factionById=id=>S.factions.find(f=>f.id===id);
 function addFaction(name,color){const used=new Set(S.factions.map(f=>f.id));let id=1;while(used.has(id))id++;if(id>254)return null;const n=S.factions.length;
  const f={id,name:name||factionName(S.params.nameStyle,mkRng(Math.floor(Math.random()*4e9))),color:color||hslHex((n*137.5+20)%360,62,56),visible:true};S.factions.push(f);S.activeFaction=f.id;return f;}
-function removeFaction(id){pushHist();for(let k=0;k<D.grid.length;k++)if(D.grid[k]===id)D.grid[k]=0;S.factions=S.factions.filter(f=>f.id!==id);S.systems.forEach(s=>{if(s.ov===id)delete s.ov;});S.objects.forEach(o=>{if(o.owner===id)delete o.owner;});delete D.terr[id];
+function removeFaction(id){pushHist();for(let k=0;k<D.grid.length;k++)if(D.grid[k]===id)D.grid[k]=0;S.factions=S.factions.filter(f=>f.id!==id);S.systems.forEach(s=>{if(s.ov===id)delete s.ov;});S.objects.forEach(o=>{if(o.owner===id)delete o.owner;});S.fleets=(S.fleets||[]).filter(f=>f.faction!==id);delete D.terr[id];
  if(S.activeFaction===id)S.activeFaction=S.factions.length?S.factions[0].id:0;recomputeOwnership();}
 function clearTerritories(){pushHist();D.grid.fill(0);D.terr={};D.dirty.clear();S.systems.forEach(s=>{delete s.ov;});recomputeOwnership();}
 
 /* ---- random dominions ---- */
-function genDominions(k,coverage,organic){pushHist();const r=mkRng(Math.floor(Math.random()*4e9));D.grid.fill(0);S.factions=[];D.terr={};D.dirty.clear();S.systems.forEach(s=>{delete s.ov;});
+function genDominions(k,coverage,organic){pushHist();const r=mkRng(Math.floor(Math.random()*4e9));D.grid.fill(0);S.factions=[];S.fleets=[];D.terr={};D.dirty.clear();S.systems.forEach(s=>{delete s.ov;});
  const sy=S.systems;const cand=sy.map((s,i)=>i).filter(i=>sy[i]._pop>0&&sy[i]._reg>=0).sort((a,b)=>sy[b]._imp-sy[a]._imp).slice(0,Math.max(k*8,30));if(!cand.length)return;
  const chosen=[cand[r.int(0,Math.min(cand.length-1,8))]];while(chosen.length<k&&chosen.length<cand.length){let b=-1,bd=-1;for(const c of cand){let md=1e18;for(const ch of chosen)md=Math.min(md,Math.hypot(sy[c].x-sy[ch].x,sy[c].y-sy[ch].y));md*=.7+.6*r();if(md>bd){bd=md;b=c;}}chosen.push(b);}
  const used=new Set(),fs=chosen.map((c,n)=>{const f={id:n+1,name:uniqName(()=>factionName(S.params.nameStyle,r),used),color:hslHex((n*137.5+25)%360,60,56),visible:true,cap:c,str:r.range(.75,1.35),nseed:Math.floor(r()*1e6)};return f;});
@@ -531,7 +531,7 @@ function smartClaim(pts){const f=factionById(S.activeFaction);if(!f){toast('Add 
    if(best(-FRAME/2+(i+.5)*CELL,-FRAME/2+(j+.5)*CELL,idx))setCell(idx,f.id);}}
  dirtyAll();scheduleTerr(true);if(window.onTerritoryChanged)window.onTerritoryChanged();
  toast(sel.size<N?`Claimed ${sel.size} systems — only that many were reachable (${N} requested)`:`${f.name} claimed ${sel.size} connected systems`,3500);}
-function applyShape(pts){if(TL.tool==='dsector'||TL.tool==='dsectorpoly'){drawSector(pts);return;}if(TL.tool==='msel'||TL.tool==='mselpoly'){multiSelect(pts);return;}if(TL.tool==='claim'||TL.tool==='claimpoly'){if(TL.mode==='erase'){pushHist();fillPolygon(pts,0);scheduleTerr(true);}else smartClaim(pts);}else{pushHist();fillPolygon(pts,TL.mode==='paint'?S.activeFaction:0);scheduleTerr(true);}}
+function applyShape(pts){if(TL.tool==='patrol'||TL.tool==='patrolpoly'){setPatrol(pts);return;}if(TL.tool==='dsector'||TL.tool==='dsectorpoly'){drawSector(pts);return;}if(TL.tool==='msel'||TL.tool==='mselpoly'){multiSelect(pts);return;}if(TL.tool==='claim'||TL.tool==='claimpoly'){if(TL.mode==='erase'){pushHist();fillPolygon(pts,0);scheduleTerr(true);}else smartClaim(pts);}else{pushHist();fillPolygon(pts,TL.mode==='paint'?S.activeFaction:0);scheduleTerr(true);}}
 
 /* ================= SECTORS AS PAINTED CELLS (draw / re-divide / colour) ================= */
 const SEC_PAL=['#e6504b','#3fb86a','#f2c23a','#4a78e0','#f08a35','#a05ad0','#3cc7d0','#e65aa8','#9cc93a','#d8a0a0','#2a9a8a','#b9a0f0','#b0743a','#6fa0c8'];
@@ -582,7 +582,7 @@ function redivideSectors(n){pushSecHist();const r=mkRng(Math.floor(Math.random()
 /* ================= INTERACTION STATE (read by renderer) ================= */
 const V={x:0,y:0,k:.45};
 const TL={tool:'select',mode:'paint',brush:34,poly:[],lasso:[],cursor:null,pick:null,place:'nebula',painting:false};
-const LASSO_T=['lasso','claim','dsector','msel'],POLY_T=['polygon','claimpoly','dsectorpoly','mselpoly'];
+const LASSO_T=['lasso','claim','dsector','msel','patrol'],POLY_T=['polygon','claimpoly','dsectorpoly','mselpoly','patrolpoly'];
 let MSEL=null,SEL=null,HOVER=null,HIT={sys:[],obj:[],lab:[]};
 let cssW=800,cssH=600,dpr=1;
 
@@ -646,6 +646,7 @@ function drawMapKey(c,vw,vh,k,ls,fam,T,sh,O,ex,ty,dry){
   const neb=['nebula','reflection','planetary','dark','remnant'].find(q=>kinds.has(q));
   if(neb)sym.push([(x,y)=>{const g=c.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,'rgba(255,110,170,.9)');g.addColorStop(1,'rgba(255,110,170,0)');c.fillStyle=g;c.fillRect(x-9,y-9,18,18);},'Nebula / remnant']);
   [['blackhole','#ffa24a',10,'Black hole'],['smbh','#ffb060',10,'Supermassive black hole'],['pulsar','#7fe6ff',8,'Pulsar / neutron star'],['cluster','#bcd4ff',20,'Star cluster'],['globular','#ffe0a8',16,'Globular cluster'],['wormhole','#b48cff',9,'Wormhole'],['anomaly','#ff7ad9',14,'Spatial anomaly'],['megastructure','#ffd36b',11,'Megastructure'],['graveyard','#9aa7b8',14,'Ship graveyard']].forEach(([kd,cl,r,l])=>{if(kinds.has(kd))sym.push([ic(kd,cl,r),l]);});}
+ if(sh.fleets&&(S.fleets||[]).length){sym.push([(x,y)=>{const fc=(S.factions[0]||{color:'#ff9040'}).color;c.save();c.translate(x,y);c.beginPath();c.moveTo(0,-7);c.lineTo(5.6,5.6);c.lineTo(0,2.5);c.lineTo(-5.6,5.6);c.closePath();c.fillStyle=fc;c.strokeStyle='rgba(0,0,0,.8)';c.lineWidth=1.3;c.fill();c.stroke();c.restore();},'Fleet (faction-coloured; ring = docked, dashed line = en route)']);if(sh.fleetAreas&&S.fleets.some(q=>q.patrol))sym.push([(x,y)=>{c.setLineDash([4,3]);c.strokeStyle='#9fe0b0';c.fillStyle='rgba(159,224,176,.15)';c.lineWidth=1.4;c.fillRect(x-9,y-6,18,12);c.strokeRect(x-9,y-6,18,12);c.setLineDash([]);},'Fleet patrol area']);}
  if(sh.objects&&sh.factions&&S.objects.some(o=>o.owner&&factionById(o.owner)))sym.push([(x,y)=>{c.strokeStyle='#9fe0b0';c.lineWidth=2;c.setLineDash([4,2.5]);c.beginPath();c.arc(x,y,7,0,TAU);c.stroke();c.setLineDash([]);c.fillStyle='#9fe0b0';c.beginPath();c.arc(x+5,y-5,2.6,0,TAU);c.fill();},'Faction-owned object (faction colour)']);
  if(sym.length){H('Symbols');sym.forEach(([d,l])=>R(d,l));}
  if(!rows.length)return;
@@ -666,7 +667,7 @@ function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,
  const ex=!!opt.export,vy=view.y,fam=`"${O.font}","Barlow Condensed",sans-serif`,ls=O.labelScale;let k=view.k,vx=view.x;
  if(opt.fit&&sh.mapKey){const kw=drawMapKey(c,vw,vh,k,ls,fam,T,sh,O,true,0,true);if(kw){const reserve=kw+44;k=Math.min(vw-reserve,vh)/(FRAME*1.06);vx=(vw/2-(vw-reserve)/2)/k;}}
  const X=x=>(x-vx)*k+vw/2,Y=y=>(y-vy)*k+vh/2;
- const HITL=ex?null:{sys:[],obj:[],lab:[]};
+ const HITL=ex?null:{sys:[],obj:[],lab:[],flt:[]};
  c.setTransform(pr,0,0,pr,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.setLineDash([]);c.textAlign='left';c.textBaseline='alphabetic';
  if(opt.transparent)c.clearRect(0,0,vw,vh);else{c.fillStyle=T.bg;c.fillRect(0,0,vw,vh);}
  const cutU=()=>{if(sh.unknown&&S.unknown.enabled&&D.ub){c.beginPath();c.rect(-1e5,-1e5,2e5,2e5);D.ub.forEach((p,q)=>q?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.clip('evenodd');}};
@@ -699,6 +700,7 @@ function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,
  if(sh.sectorTint)W(()=>{cutU();c.save();polyPath(D.silh);c.clip();for(const s of S.sectors){if(!s._own)continue;const f=factionById(s._own);if(!f||!f.visible)continue;if(!sectorPath(c,s))continue;c.fillStyle=rgba(f.color,.2);c.fill('evenodd');}c.restore();});
  if(sh.factions)W(()=>{cutU();for(const f of S.factions){if(!f.visible)continue;const t=D.terr[f.id];if(!t)continue;c.beginPath();for(const lp of t.loops){lp.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();}
   c.fillStyle=rgba(f.color,O.terrOpacity);c.fill('evenodd');c.lineJoin='round';c.strokeStyle=rgba(f.color,.22);c.lineWidth=O.terrBorder*4/k;c.stroke();c.strokeStyle=rgba(f.color,.95);c.lineWidth=O.terrBorder/k;c.stroke();}});
+ if(sh.fleets&&sh.fleetAreas)W(()=>{drawFleetAreas(c,k);});
  /* --- lanes --- */
  if(sh.lanes&&O.laneLevel>0)W(()=>{c.beginPath();const sy=S.systems;for(const[a,b,l]of D.lanes){if(l>O.laneLevel)continue;c.moveTo(sy[a].x,sy[a].y);c.lineTo(sy[b].x,sy[b].y);}c.strokeStyle=rgba(T.label.length===7?T.label:'#ffffff',.13);c.lineWidth=.8/k;c.stroke();});
  /* --- wormhole links --- */
@@ -733,6 +735,7 @@ function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,
    c.globalAlpha=1;vis.push({i,x,y,r,imp:s._imp});if(!ex)HITL.sys.push({i,x,y,r});}}
  /* --- route markers --- */
  for(const m of routeMarks){const rt=m.rt;if(rt.showNum){c.fillStyle='#000';c.strokeStyle=rt.color;c.lineWidth=1.4;c.beginPath();c.arc(m.x,m.y,8.5*Math.min(1.3,Math.max(.9,ls)),0,TAU);c.fill();c.stroke();c.fillStyle='#fff';c.font=`700 ${10.5*ls}px ${fam}`;c.textAlign='center';c.textBaseline='middle';c.fillText(rt.num,m.x,m.y+.5);c.textAlign='left';c.textBaseline='alphabetic';}}
+ if(sh.fleets)drawFleets(c,{X,Y,k,ls,vw,vh,ex,HITL});
  /* --- labels (collision managed) --- */
  const col=new Coll();const forceBox=(x0,y0,x1,y1)=>col.add([x0|0,y0|0,x1|0,y1|0]);
  // region tags
@@ -761,6 +764,7 @@ function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,
    const big=s._cap||s._imp>2.6;c.font=`${big?600:400} ${fs*(big?1.12:1)}px ${fam}`;const w=c.measureText(s.name).width,x0=v.x+v.r+2.5,b=[x0|0,(v.y-fs*.55)|0,(x0+w)|0,(v.y+fs*.5)|0];
    if(!forced&&col.hit(b))continue;col.add(b);c.globalAlpha=s._reg<0?.65:1;txt(s.name,x0,v.y+fs*.32,T.label,T.outline,2.3);if(s._fcap&&sh.factionCaps){const fc=factionById(s._fcap),dd=getD(s),pl=fc&&dd.planets[fc.capP];if(fc){const cap=pl?planetName(s,pl):'Capital';c.font=`600 ${fs*.9}px ${fam}`;const cw=c.measureText(cap).width;txt(cap,x0,v.y+fs*1.35,mixHex(fc.color,'#ffffff',.35),T.outline,2.3);col.add([x0|0,(v.y+fs*.6)|0,(x0+cw)|0,(v.y+fs*1.6)|0]);}}c.globalAlpha=1;if(++n>900)break;}}
 
+ if(sh.fleets&&sh.fleetNames)drawFleetNames(c,{col,txt,T,fam,ls,k,ex});
  /* --- interactive overlays --- */
  if(!ex){HIT=HITL;
   const ring=(x,y,r,color,w)=>{c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.arc(x,y,r,0,TAU);c.stroke();};
@@ -816,11 +820,11 @@ function fitView(){const rs=keyReserve(cvs.getContext('2d'),cssW,cssH),m=Math.mi
 function resize(){const r=cvs.parentElement.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2.5);cssW=r.width;cssH=r.height;cvs.width=Math.round(cssW*dpr);cvs.height=Math.round(cssH*dpr);draw();}
 
 /* ================= PANELS ================= */
-const TABS=[['galaxy','✦','Galaxy'],['regions','◎','Regions'],['names','Aa','Names'],['sectors','▦','Sectors'],['objects','☄','Objects'],['factions','⚑','Factions'],['routes','⤳','Routes'],['display','◐','Display'],['export','⭳','Export']];
+const TABS=[['galaxy','✦','Galaxy'],['regions','◎','Regions'],['names','Aa','Names'],['sectors','▦','Sectors'],['objects','☄','Objects'],['factions','⚑','Factions'],['fleets','⚔','Fleets'],['routes','⤳','Routes'],['display','◐','Display'],['export','⭳','Export']];
 let TAB='galaxy';
 function buildRail(){const r=$('#rail');r.innerHTML='';TABS.forEach(([id,ic,lb])=>r.append(h('button',{class:id===TAB?'on':'',onclick:()=>{TAB=id;buildRail();renderPanel();}},h('span',{class:'ic'},ic),lb)));}
-function renderPanel(){const b=$('#pbody');b.innerHTML='';$('#ptitle').textContent=TABS.find(t=>t[0]===TAB)[2];const fn={galaxy:tabGalaxy,regions:tabRegions,names:tabNames,sectors:tabSectors,objects:tabObjects,factions:tabFactions,routes:tabRoutes,display:tabDisplay,export:tabExport}[TAB];b.append(...fn());
- if(TAB==='factions'||TAB==='routes')syncToolbar();}
+function renderPanel(){const b=$('#pbody');b.innerHTML='';$('#ptitle').textContent=TABS.find(t=>t[0]===TAB)[2];const fn={galaxy:tabGalaxy,regions:tabRegions,names:tabNames,sectors:tabSectors,objects:tabObjects,factions:tabFactions,fleets:tabFleets,routes:tabRoutes,display:tabDisplay,export:tabExport}[TAB];b.append(...fn());
+ if(TAB==='factions'||TAB==='routes'||TAB==='fleets')syncToolbar();}
 function afterStructural(){recomputeOwnership();renderInspector();}
 function totals(){let np=0,nm=0,pop=0;S.systems.forEach(s=>{np+=s._np||0;nm+=s._nm||0;pop+=s._pop||0;});return{np,nm,pop};}
 
@@ -915,7 +919,7 @@ function tabFactions(){const lst=h('div');const sub={},capBox={};
    h('div',{class:'btns'},btn('⚑ Generate dominions',()=>{genDominions(gen.k,gen.cov,gen.org);build();draw();toast('Dominions drawn — tweak them with the brush');},'pri')))];}
 function toolBtn(id,label){return h('button',{class:'btn sm tbtn '+(TL.tool===id?'on':''),'data-tool':id,onclick:()=>setTool(id)},label);}
 function setTool(t){TL.tool=t;TL.poly=[];TL.lasso=[];if(t!=='select')TL.pick=null;cvs.className=(t==='select'||t==='place')?(TL.pick?'pick':''):'paint';
- if(t==='place')cvs.className='paint';if(['sector','dsector','dsectorpoly'].includes(t)&&!S.show.sectorView){S.show.sectorView=true;}syncToolbar();document.querySelectorAll('.tbtn').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));draw();}
+ if(t==='place')cvs.className='paint';if(['sector','dsector','dsectorpoly'].includes(t)&&!S.show.sectorView){S.show.sectorView=true;}if(!['fleetpos','patrol','patrolpoly'].includes(t)&&TL._fpBanner){$('#banner').style.display='none';TL._fpBanner=false;}syncToolbar();document.querySelectorAll('.tbtn').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));draw();}
 function syncToolbar(){const tb=$('#toolbar');tb.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===TL.tool));const m=tb.querySelector('[data-mode]');if(m){m.textContent=TL.mode==='paint'?'Paint':'Erase';m.classList.toggle('on',TL.mode==='erase');}}
 
 /* ---- Routes tab ---- */
@@ -950,7 +954,7 @@ function tabDisplay(){const t=(label,key)=>fCheck(label,S.show,key,draw);
    fSelect('System names shown',S.opt,'sysLabels',[['auto','All that fit'],['inhabited','Inhabited only'],['major','Capitals & major only'],['none','None']],draw),fSlider('Hide minor systems below importance',S.opt,'sysLabelMin',0,4,.1,draw),
    t('Faction names','factionNames'),t('Object names (nebulae, singularities…)','objectNames'),t('Route names','routeNames')),
   sec('Map layers',t('Background stars','stars'),t('Star-density glow','glow'),fSlider('Glow strength',S.opt,'glow',0,1,.05,draw),fSlider('Glow size',S.opt,'glowSize',.5,2.5,.05,()=>{D.glow=null;draw();}),t('Swirling dust','dust'),t('Galaxy body','body'),t('Region shading / bands','regionFill'),fSelect('Region style',S.opt,'regionStyle',[['shade','Shading'],['color','Colour bands']],draw),fSlider('Rim darkness',S.opt,'shadeMax',.05,.75,.01,draw,v=>Math.round(v*100)+'%'),t('Region borders','regionBorders'),t('Unknown regions','unknown'),t('Sector view (borders, names, colours)','sectorView'),t('Colour-coded sector fill','sectorFill'),fSlider('Sector fill strength',S.opt,'sectorFill',0,.5,.01,draw),t('Sector borders','sectorBorders'),t('Structure markers (stations, Dyson)','structures'),fSlider('Sector border strength',S.opt,'sectorOpacity',0,2.5,.1,draw),
-   t('Hyperlanes','lanes'),t('Trade routes','routes'),t('Systems','systems'),t('Sector capitals (rings)','capitals'),t('Faction capital markers (★)','factionCaps'),t('Map key (right-hand list)','mapKey'),t('Nebulae & special objects','objects'),t('Wormhole links','wormholeLinks'),t('Faction territories','factions'),t('Tint controlled sectors','sectorTint')),
+   t('Hyperlanes','lanes'),t('Trade routes','routes'),t('Systems','systems'),t('Sector capitals (rings)','capitals'),t('Faction capital markers (★)','factionCaps'),t('Fleets','fleets'),t('Patrol areas','fleetAreas'),t('Fleet names','fleetNames'),t('Map key (right-hand list)','mapKey'),t('Nebulae & special objects','objects'),t('Wormhole links','wormholeLinks'),t('Faction territories','factions'),t('Tint controlled sectors','sectorTint')),
   sec('Grid',t('Grid lines','grid'),t('Grid coordinates','gridLabels'),fSlider('Grid squares',S.opt,'gridCells',8,40,1,()=>{S.systems.forEach(()=>{});draw();renderInspector();}),h('label',{class:'ctl'},h('span',{class:'lbl'},'Light-years per square'),h('input',{type:'number',value:S.opt.lyPerSquare,min:1,oninput:e=>{S.opt.lyPerSquare=+e.target.value||1;draw();}})))];}
 
 /* ---- Export tab ---- */
@@ -960,15 +964,16 @@ const PRESETS={
  political:{label:'Political map (territories & sectors, no background)',file:'political',cfg:{show:{stars:false,dust:false,objects:false,lanes:false,routes:false,legend:false,regionFill:false,regionBorders:false,regionLabels:false,sectorTint:true,factions:true,factionNames:true,systemNames:false,grid:false,gridLabels:false,body:true,wormholeLinks:false},opt:{dotMode:'faction'}}},
  regions:{label:'Region map (bands & tags)',file:'regions',cfg:{show:{stars:false,dust:false,objects:false,lanes:false,routes:false,legend:false,factions:false,sectorTint:false,systemNames:false,sectorLabels:false,systems:false,grid:false,gridLabels:false,wormholeLinks:false},opt:{regionOpacity:.85}}},
  routes:{label:'Trade-route map (lanes, routes, systems)',file:'routes',cfg:{show:{regionFill:false,regionBorders:false,regionLabels:false,factions:false,sectorTint:false,objects:false,sectorLabels:false,unknown:false,routeNames:true}}},
- terr:{label:'Faction territories only (transparent)',file:'territories',cfg:{show:{stars:false,dust:false,body:false,glow:false,mapKey:false,grid:false,gridLabels:false,regionFill:false,regionBorders:false,regionLabels:false,unknown:false,sectorBorders:false,sectorLabels:false,objects:false,lanes:false,routes:false,systems:false,legend:false,title:false,tagline:false,scale:false,credit:false,factions:true,factionNames:true},transparent:true}},
- systems:{label:'Systems & labels only (transparent)',file:'systems',cfg:{show:{stars:false,dust:false,body:false,glow:false,mapKey:false,grid:false,gridLabels:false,regionFill:false,regionBorders:false,regionLabels:false,unknown:false,sectorBorders:false,objects:false,lanes:false,routes:false,factions:false,legend:false,title:false,tagline:false,scale:false,credit:false},transparent:true}},
- objects:{label:'Nebulae & special objects only (transparent)',file:'objects',cfg:{show:{stars:false,dust:false,body:false,glow:false,mapKey:false,grid:false,gridLabels:false,regionFill:false,regionBorders:false,regionLabels:false,unknown:false,sectorBorders:false,sectorLabels:false,lanes:false,routes:false,systems:false,factions:false,legend:false,title:false,tagline:false,scale:false,credit:false},transparent:true}}};
+ terr:{label:'Faction territories only (transparent)',file:'territories',cfg:{show:{stars:false,dust:false,body:false,glow:false,mapKey:false,fleets:false,fleetAreas:false,grid:false,gridLabels:false,regionFill:false,regionBorders:false,regionLabels:false,unknown:false,sectorBorders:false,sectorLabels:false,objects:false,lanes:false,routes:false,systems:false,legend:false,title:false,tagline:false,scale:false,credit:false,factions:true,factionNames:true},transparent:true}},
+ systems:{label:'Systems & labels only (transparent)',file:'systems',cfg:{show:{stars:false,dust:false,body:false,glow:false,mapKey:false,fleets:false,fleetAreas:false,grid:false,gridLabels:false,regionFill:false,regionBorders:false,regionLabels:false,unknown:false,sectorBorders:false,objects:false,lanes:false,routes:false,factions:false,legend:false,title:false,tagline:false,scale:false,credit:false},transparent:true}},
+ objects:{label:'Nebulae & special objects only (transparent)',file:'objects',cfg:{show:{stars:false,dust:false,body:false,glow:false,mapKey:false,fleets:false,fleetAreas:false,grid:false,gridLabels:false,regionFill:false,regionBorders:false,regionLabels:false,unknown:false,sectorBorders:false,sectorLabels:false,lanes:false,routes:false,systems:false,factions:false,legend:false,title:false,tagline:false,scale:false,credit:false},transparent:true}}};
 const COMPONENTS=[['Background',[['stars','Background stars'],['dust','Swirling dust'],['body','Galaxy body & halo'],['glow','Star-density glow']]],
  ['Grid',[['grid','Grid lines'],['gridLabels','Grid letters & numbers']]],
  ['Regions',[['regionFill','Region colours / shading'],['regionBorders','Region borders'],['regionLabels','Region tags'],['unknown','Unknown regions cut-out']]],
  ['Sectors',[['sectorView','Sector view (master switch)'],['sectorFill','Sector colour fill'],['sectorBorders','Sector borders'],['sectorLabels','Sector names'],['sectorTint','Sector tint by faction']]],
  ['Map content',[['objects','Nebulae & special objects'],['objectNames','Object names'],['wormholeLinks','Wormhole links'],['lanes','Minor hyperlanes'],['routes','Trade routes'],['routeNames','Route names on map'],['systems','Star systems'],['systemNames','System names'],['capitals','Sector capital rings'],['factionCaps','Faction capital stars'],['structures','Station / Dyson markers']]],
  ['Politics',[['factions','Faction territories'],['factionNames','Faction names']]],
+ ['Military',[['fleets','Fleets (markers)'],['fleetAreas','Patrol areas'],['fleetNames','Fleet names']]],
  ['Text & frame',[['title','Title & subtitle'],['tagline','Tagline'],['legend','Route legend'],['mapKey','Map key (right-hand list)'],['scale','Scale key'],['credit','Credit line']]]];
 function tabExport(){const prev=h('div',{id:'expPrev'});if(!EXP.comp)EXP.comp=Object.assign({},S.show);const status=h('div',{class:'note',id:'expStatus'});
  const sizes=[1024,2048,3072,4096,6144,8192].map(v=>[v,v+' px wide'+(v>=8192?' (heavy)':'')]);
@@ -999,9 +1004,9 @@ function tabSectors(){const lst=h('div'),np={n:S.sectors.length};
   sec('All sectors',lst)];}
 
 /* ================= SELECTION & INSPECTOR ================= */
-function select(type,id,fly){MSEL=null;SEL=type?{type,id}:null;renderInspector();draw();if(type==='route'&&window.refreshRouteUI&&TAB==='routes')window.refreshRouteUI();}
+function select(type,id,fly){MSEL=null;SEL=type?{type,id}:null;if(type==='fleet'){FL.edit=id;if(TAB!=='fleets'){TAB='fleets';buildRail();renderPanel();}else if(window.refreshFleetUI)window.refreshFleetUI();}renderInspector();draw();if(type==='route'&&window.refreshRouteUI&&TAB==='routes')window.refreshRouteUI();}
 function ownerName(o){const f=o?factionById(o):null;return f?f.name:'Independent / unclaimed';}
-function renderInspector(){const el=$('#inspector');if(S&&MSEL&&!SEL){renderBulkInspector(el);return;}if(!SEL||!S){el.style.display='none';return;}el.style.display='block';el.innerHTML='';
+function renderInspector(){const el=$('#inspector');if(S&&MSEL&&!SEL){renderBulkInspector(el);return;}if(!SEL||!S||SEL.type==='fleet'){el.style.display='none';return;}el.style.display='block';el.innerHTML='';
  const head=t=>h('h4',null,t,h('button',{class:'btn sm',onclick:()=>select(null)},'✕'));
  const kv=(...a)=>{const d=h('div',{class:'kv'});for(let i=0;i<a.length;i+=2)d.append(h('span',null,a[i]),h('span',null,a[i+1]));return d;};
  if(SEL.type==='system'){const s=S.systems[SEL.id];if(!s){el.style.display='none';return;}const d=getD(s);
@@ -1076,6 +1081,7 @@ function pinchInit(){const a=[...PTS.values()];PINCH={d:Math.hypot(a[0][0]-a[1][
 cvs.addEventListener('pointerdown',e=>{cvs.setPointerCapture(e.pointerId);const p=evPos(e);PTS.set(e.pointerId,p);if(PTS.size===2){pinchInit();return;}
  DOWN={p,btn:e.button,moved:0,x0:V.x,y0:V.y};DRAG=null;const w=s2w(p[0],p[1]);
  if(e.button!==0||SPACE){DRAG={type:'pan'};return;}
+ if(!TL.pick&&TL.tool==='select'&&!e.shiftKey){const fid=hitFleet(p);if(fid!=null){DRAG={type:'fleet',id:fid,moved:false};return;}}
  if(e.shiftKey&&!TL.pick&&TL.tool==='select'){TL.marq={a:p,b:p};DRAG={type:'marq'};return;}
  if(TL.pick||TL.tool==='select'){const L=!TL.pick&&hitLabel(p);if(L){DRAG={type:'label',L};return;}const sid=!TL.pick?hitSystem(p):null;if(sid!=null){DRAG={type:'sys',id:sid,last:null,moved:false};return;}const oid=!TL.pick&&hitObject(p);if(oid&&hitSystem(p)==null){DRAG={type:'obj',id:oid};return;}DRAG={type:'pan'};return;}
  if(TL.tool==='brush'){pushHist();const f=S.activeFaction;if(TL.mode==='paint'&&!f){toast('Add or select a faction first');DRAG=null;return;}TL.painting=true;DRAG={type:'paint',last:w};stamp(w[0],w[1],TL.brush,TL.mode==='paint'?f:0);scheduleTerr();draw();return;}
@@ -1087,6 +1093,7 @@ cvs.addEventListener('pointermove',e=>{const p=evPos(e);PTS.set(e.pointerId,p);T
  if(DRAG&&e.buttons){const w=s2w(p[0],p[1]);
   if(DRAG.type==='pan'){V.x=DOWN.x0-(p[0]-DOWN.p[0])/V.k;V.y=DOWN.y0-(p[1]-DOWN.p[1])/V.k;cvs.style.cursor='grabbing';}
   else if(DRAG.type==='label'&&DOWN.moved>3){const L=DRAG.L,t=L.kind==='region'?S.regions[L.id]:L.kind==='unknown'?S.unknown:L.kind==='sector'?S.sectors[L.id]:factionById(L.id);if(t)t.labelPos=[w[0],w[1]];}
+  else if(DRAG.type==='fleet'&&DOWN.moved>3){const fl=S.fleets.find(q=>q.id===DRAG.id);if(fl&&fl.status==='space'){fl.pos=[w[0],w[1]];DRAG.moved=true;cvs.style.cursor='grabbing';}}
   else if(DRAG.type==='sys'&&DOWN.moved>3){if(!DRAG.last){DRAG.last=s2w(DOWN.p[0],DOWN.p[1]);if(!(MSEL&&MSEL.systems.includes(DRAG.id)))select('system',DRAG.id);}
    const ids=MSEL&&MSEL.systems.includes(DRAG.id)?MSEL.systems:[DRAG.id],dx=w[0]-DRAG.last[0],dy=w[1]-DRAG.last[1];for(const i of ids){const s=S.systems[i];s.x+=dx;s.y+=dy;}DRAG.last=w;DRAG.moved=true;cvs.style.cursor='grabbing';}
   else if(DRAG.type==='obj'&&DOWN.moved>3){const o=S.objects.find(q=>q.id===DRAG.id);if(o){o.x=w[0];o.y=w[1];select('object',o.id);}}
@@ -1105,6 +1112,7 @@ function endPtr(e){const p=evPos(e);PTS.delete(e.pointerId);cvs.style.cursor='';
  const click=DOWN.moved<4;const w=s2w(p[0],p[1]);const d=DRAG;DRAG=null;const dn=DOWN;DOWN=null;
  if(d&&d.type==='paint'){TL.painting=false;scheduleTerr(true);if(window.onTerritoryChanged)window.onTerritoryChanged();return;}
  if(d&&d.type==='lasso'){const pts=TL.lasso;TL.lasso=[];if(pts.length>2)applyShape(pts);draw();return;}
+ if(d&&d.type==='fleet'){if(click)select('fleet',d.id);else if(d.moved){const fl=S.fleets.find(q=>q.id===d.id);if(fl)fl.pos=[+fl.pos[0].toFixed(1),+fl.pos[1].toFixed(1)];saveSoon();}draw();return;}
  if(d&&d.type==='sys'){if(d.moved)finishSysMove(d);else if(!click)draw();if(d.moved)return;}
  if(d&&(d.type==='label'||d.type==='obj')&&!click){saveSoon();return;}
  if(!click||dn.btn!==0)return;
@@ -1115,6 +1123,7 @@ function endPtr(e){const p=evPos(e);PTS.delete(e.pointerId);cvs.style.cursor='';
   case'polygon':case'claimpoly':case'dsectorpoly':case'mselpoly':{const f=S.activeFaction;if((TL.tool==='polygon'||TL.tool==='claimpoly')&&TL.mode==='paint'&&!f)return toast('Add or select a faction first');if(TL.poly.length>2){const a=w2s(TL.poly[0][0],TL.poly[0][1]);if(Math.hypot(a[0]-p[0],a[1]-p[1])<10){finishPolygon();return;}}TL.poly.push(w);draw();return;}
   case'sector':{if(TL.mode==='paint'&&!S.activeFaction)return toast('Add or select a faction first');const si=sectorAtWorld(w[0],w[1]);if(si<0)return;pushHist();fillSector(si,TL.mode==='paint'?S.activeFaction:0);scheduleTerr(true);if(window.onTerritoryChanged)window.onTerritoryChanged();return;}
   case'region':{if(TL.mode==='paint'&&!S.activeFaction)return toast('Add or select a faction first');const ri=regionAt(w[0],w[1]);if(ri<0&&!S.unknown.enabled)return;pushHist();fillRegion(ri,TL.mode==='paint'?S.activeFaction:0);scheduleTerr(true);if(window.onTerritoryChanged)window.onTerritoryChanged();return;}
+  case'fleetpos':{const fl=S.fleets.find(q=>q.id===FL.edit);if(fl){fl.status='space';fl.pos=[+w[0].toFixed(1),+w[1].toFixed(1)];}$('#banner').style.display='none';TL._fpBanner=false;setTool('select');if(window.refreshFleetUI)window.refreshFleetUI();draw();saveSoon();return;}
   case'place':{addObject(TL.place,[w[0],w[1]]);return;}}}
 cvs.addEventListener('pointerup',endPtr);cvs.addEventListener('pointercancel',endPtr);
 cvs.addEventListener('pointerleave',()=>{TL.cursor=null;hideTip();draw();});
@@ -1231,6 +1240,83 @@ function renderBulkInspector(el){el.style.display='block';el.innerHTML='';const 
   h('div',{class:'kv'},h('span',null,'Planets'),h('span',null,pl),h('span',null,'Population'),h('span',null,fmtPop(pop)),h('span',null,'Stations / megas'),h('span',null,st),h('span',null,'Dyson structures'),h('span',null,dy)),
   bulkPanel(()=>({systems:MSEL?MSEL.systems:[]}),()=>renderBulkInspector(el)),
   h('div',{class:'note'},'Tip: draw again with ⬚ to change the selection. Esc clears it.'));}
+
+/* ================= MILITARY FLEETS ================= */
+const SHIP_TYPES=[['fighter','Fighter / interceptor wing'],['bomber','Bomber wing'],['corvette','Corvette'],['frigate','Frigate'],['destroyer','Destroyer'],['cruiser','Cruiser'],['battlecruiser','Battlecruiser'],['battleship','Battleship'],['dreadnought','Dreadnought'],['carrier','Carrier'],['transport','Troop transport'],['support','Support / supply ship'],['flagship','Flagship / titan']];
+const SHIP_CLS=['Light','Heavy','Strike','Escort','Assault','Guard','Command','Interdictor','Stealth','Siege'];
+const shipTypeName=k=>(SHIP_TYPES.find(t=>t[0]===k)||[0,k])[1];
+const ORD=['First','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth','Ninth','Tenth','Eleventh','Twelfth'];
+const FL={edit:null};let FLV=[];
+const fleetShips=f=>f.ships.reduce((a,s)=>a+(s.named?1:Math.max(1,s.count|0)),0);
+function newFleet(fid){const fc=factionById(fid);if(!fc){toast('Create a faction first');return null;}S.fleets=S.fleets||[];const n=S.fleets.filter(f=>f.faction===fid).length;
+ let sys=fc.cap!=null&&S.systems[fc.cap]?fc.cap:S.systems.findIndex(s=>s._own===fid);if(sys<0)sys=0;
+ const f={id:S.nextId++,name:`${ORD[n%12]||'Another'} ${['Fleet','Strike Force','Battle Group','Task Force','Armada'][Math.floor(Math.random()*5)]}`,faction:fid,ships:[],status:'docked',dock:{sys,loc:'sys'},pos:null,route:null,patrol:null,showArea:true};S.fleets.push(f);return f;}
+function fleetPath(f){const R=f.route;if(!R)return null;const key=R.mode+'|'+R.rid+'|'+R.from+'|'+R.to;if(f._pk===key&&f._path)return f._path;let p=null;
+ if(R.mode==='trade'){const rt=S.routes.find(r=>r.id===R.rid);if(rt)p=routePath(rt);}else if(S.systems[R.from]&&S.systems[R.to])p=dijkstra(R.from,R.to,1,0,S.opt.routeHop||0);
+ f._pk=key;f._path=p;return p;}
+function fleetPos(f){
+ if(f.status==='space'&&f.pos)return{x:f.pos[0],y:f.pos[1],h:-Math.PI/2};
+ if(f.status==='route'&&f.route){const p=fleetPath(f);if(p&&p.length>1){const pts=p.map(i=>S.systems[i]).filter(Boolean);let L=0;const seg=[];for(let i=0;i<pts.length-1;i++){const d=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].y-pts[i].y);seg.push(d);L+=d;}
+   let t=clamp(f.route.t||0,0,1)*L;for(let i=0;i<seg.length;i++){if(t<=seg[i]||i===seg.length-1){const u=seg[i]?clamp(t/seg[i],0,1):0;return{x:lerp(pts[i].x,pts[i+1].x,u),y:lerp(pts[i].y,pts[i+1].y,u),h:Math.atan2(pts[i+1].y-pts[i].y,pts[i+1].x-pts[i].x),rest:{i,u,pts}};}t-=seg[i];}}}
+ const s=S.systems[f.dock&&f.dock.sys]||S.systems[0];return{x:s.x,y:s.y,h:-Math.PI/2,docked:true};}
+function drawFleetAreas(c,k){for(const f of S.fleets||[]){if(!f.patrol||f.showArea===false)continue;const fc=factionById(f.faction);if(!fc||fc.visible===false)continue;
+ c.beginPath();f.patrol.pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fillStyle=rgba(fc.color,.09);c.fill();c.setLineDash([7/k,5/k]);c.strokeStyle=rgba(fc.color,.95);c.lineWidth=1.6/k;c.lineJoin='round';c.stroke();c.setLineDash([]);}}
+function drawFleets(c,E){FLV=[];const{X,Y,k,ls}=E;const used=new Map();const s0=clamp(4.6+k*1.3,5.5,9.5)*ls;
+ for(const f of S.fleets||[]){const fc=factionById(f.faction);if(!fc||fc.visible===false)continue;const P=fleetPos(f);let x=X(P.x),y=Y(P.y);
+  if(x<-40||y<-40||x>E.vw+40||y>E.vh+40)continue;
+  if(f.status==='route'&&P.rest){const{i,u,pts}=P.rest;c.save();c.setLineDash([5,4]);c.strokeStyle=rgba(fc.color,.9);c.lineWidth=1.8;c.beginPath();c.moveTo(x,y);c.lineTo(X(pts[i+1].x),Y(pts[i+1].y));for(let j=i+1;j<pts.length-1;j++)c.lineTo(X(pts[j+1].x),Y(pts[j+1].y));c.stroke();c.restore();}
+  const key=Math.round(x/6)+','+Math.round(y/6),n=used.get(key)||0;used.set(key,n+1);
+  if(P.docked){x+=9*ls+n*(s0*1.7);y-=9*ls;}else if(n){x+=n*s0*1.7;}
+  c.save();c.translate(x,y);c.rotate(P.h+Math.PI/2);c.beginPath();c.moveTo(0,-s0);c.lineTo(s0*.8,s0*.8);c.lineTo(0,s0*.35);c.lineTo(-s0*.8,s0*.8);c.closePath();c.fillStyle=fc.color;c.strokeStyle='rgba(0,0,0,.8)';c.lineWidth=1.5;c.lineJoin='round';c.fill();c.stroke();c.restore();
+  if(P.docked){c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=1;c.beginPath();c.arc(x,y,s0+3,0,TAU);c.stroke();}
+  if(!E.ex&&FL.edit===f.id){c.strokeStyle='#4cc2ff';c.lineWidth=1.8;c.setLineDash([3,3]);c.beginPath();c.arc(x,y,s0+7,0,TAU);c.stroke();c.setLineDash([]);}
+  if(E.HITL)E.HITL.flt.push({id:f.id,x,y,r:s0+5});FLV.push({f,fc,x,y,s0});}}
+function drawFleetNames(c,E){const{col,txt,T,fam,ls,k}=E;const fs=clamp(6.4+k*2.2,7,11.5)*ls;c.font=`600 ${fs}px ${fam}`;
+ for(const v of FLV){const f=v.f,sel=!E.ex&&FL.edit===f.id;const label=`${f.name} (${fleetShips(f)})`,w=c.measureText(label).width,x0=v.x+v.s0+4,b=[x0|0,(v.y-fs*.55)|0,(x0+w)|0,(v.y+fs*.5)|0];if(!sel&&col.hit(b))continue;col.add(b);txt(label,x0,v.y+fs*.32,mixHex(v.fc.color,'#ffffff',.35),T.outline,2.4);}}
+function hitFleet(p){let b=null,bd=1e9;for(const q of (HIT.flt||[])){const d=Math.hypot(q.x-p[0],q.y-p[1]);if(d<q.r+3&&d<bd){bd=d;b=q.id;}}return b;}
+function setPatrol(pts){const f=(S.fleets||[]).find(q=>q.id===FL.edit);if(!f)return;f.patrol={pts:pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)])};f.showArea=true;$('#banner').style.display='none';setTool('select');if(window.refreshFleetUI)window.refreshFleetUI();draw();saveSoon();}
+function patrolStats(f){if(!f.patrol)return'';const ins=S.systems.filter(s=>pip(f.patrol.pts,s.x,s.y)),own=ins.filter(s=>s._own===f.faction).length;return ins.length?`Covers ${ins.length} systems — ${own} inside own territory, ${ins.length-own} outside.`:'Covers open space (no star systems).';}
+function fleetBanner(msg){const b=$('#banner');b.textContent=msg+'  ·  Esc to cancel';b.style.display='block';TL._fpBanner=true;}
+
+/* ---- Fleets tab ---- */
+function tabFleets(){const list=h('div'),det=h('div');
+ const cur=()=>(S.fleets||[]).find(f=>f.id===FL.edit);
+ const refresh=()=>{buildList();buildDet();draw();saveSoon();};window.refreshFleetUI=()=>{buildList();buildDet();};
+ const sn=i=>S.systems[i]?S.systems[i].name:'?';
+ const buildList=()=>{list.innerHTML='';const fl=S.fleets||[];if(!fl.length)list.append(h('div',{class:'note'},'No fleets yet. Add one for the active faction.'));
+  S.factions.forEach(fc=>{const mine=fl.filter(f=>f.faction===fc.id);if(!mine.length)return;list.append(h('div',{class:'mut',style:'margin:8px 0 3px;display:flex;align-items:center;gap:6px'},h('span',{style:`width:10px;height:10px;border-radius:3px;background:${fc.color};display:inline-block`}),fc.name,h('span',{style:'flex:1'}),mine.reduce((a,f)=>a+fleetShips(f),0)+' ships'));
+   mine.forEach(f=>list.append(h('div',{class:'item'+(FL.edit===f.id?' sel':''),onclick:()=>{FL.edit=f.id;select('fleet',f.id);}},h('span',null,({docked:'⚓',space:'✦',route:'➤'})[f.status]||''),h('span',{style:'flex:1;margin-left:6px'},f.name),h('span',{class:'meta'},fleetShips(f)+' ships'))));});};
+ const typeSel=(obj,key)=>h('select',{onchange:e=>{obj[key]=e.target.value;refresh();}},SHIP_TYPES.map(([v,t])=>h('option',{value:v,selected:obj[key]===v},t)));
+ const buildDet=()=>{det.innerHTML='';const f=cur();if(!f){det.append(h('div',{class:'note'},'Select a fleet (here or on the map) to edit it.'));return;}const fc=factionById(f.faction);
+  det.append(h('div',{class:'row'},h('input',{type:'text',value:f.name,oninput:e=>{f.name=e.target.value;buildList();draw();saveSoon();}}),btn('⌖',()=>{const P=fleetPos(f);flyTo(P.x,P.y,2.4);},'sm','Fly to fleet'),btn('✕',()=>{S.fleets=S.fleets.filter(q=>q!==f);FL.edit=null;if(SEL&&SEL.type==='fleet')SEL=null;refresh();},'sm dng','Delete fleet')),
+   h('label',{class:'ctl'},h('span',{class:'lbl'},'Faction'),h('select',{onchange:e=>{f.faction=+e.target.value;refresh();}},S.factions.map(q=>h('option',{value:q.id,selected:q.id===f.faction},q.name)))),
+   h('datalist',{id:'shipcls'},SHIP_CLS.map(c=>h('option',{value:c}))),
+   h('div',{class:'mut',style:'margin:10px 0 4px'},`Ships (${fleetShips(f)} total)`),
+   ...f.ships.map((s,i)=>h('div',{class:'row',style:'gap:4px'},s.named?h('input',{type:'text',value:s.name||'',placeholder:'Ship name',style:'flex:1.3',oninput:e=>{s.name=e.target.value;buildList();}}):h('input',{type:'number',min:1,value:s.count||1,style:'width:58px',oninput:e=>{s.count=Math.max(1,+e.target.value||1);buildList();draw();}}),typeSel(s,'type'),
+    h('input',{type:'text',value:s.cls||'',placeholder:'Class',list:'shipcls',style:'width:84px',oninput:e=>{s.cls=e.target.value;}}),btn('✕',()=>{f.ships.splice(i,1);refresh();},'sm dng'))),
+   h('div',{class:'btns'},btn('+ Named ship',()=>{f.ships.push({named:true,name:'',type:'cruiser',cls:''});refresh();},'sm'),btn('+ Group of ships',()=>{f.ships.push({named:false,count:4,type:'frigate',cls:''});refresh();},'sm')));
+  // status
+  const st=h('select',{onchange:e=>{f.status=e.target.value;if(f.status==='space'&&!f.pos){const P=fleetPos(Object.assign({},f,{status:'docked'}));f.pos=[P.x+20,P.y+20];}if(f.status==='route'&&!f.route){f.route={mode:'trade',rid:S.routes[0]?S.routes[0].id:null,from:f.dock?f.dock.sys:0,to:0,t:0};}refresh();}},[['docked','Docked at a station or planet'],['space','Floating in empty space'],['route','Travelling along a route']].map(([v,t])=>h('option',{value:v,selected:f.status===v},t)));
+  det.append(h('div',{class:'mut',style:'margin:12px 0 4px'},'Whereabouts'),st);
+  if(f.status==='docked'){const s=S.systems[f.dock.sys];const d=s?getD(s):null;const opts=[['sys','In orbit / system space']];if(d)d.planets.forEach((p,i)=>{opts.push(['p'+i,'Docked at '+planetName(s,p)]);(p.stations||[]).forEach((q,j)=>opts.push([`s${i}.${j}`,'Docked at '+stationName(s,p,q)]));});
+   det.append(h('div',{class:'row'},h('span',{class:'mut'},'System'),h('b',null,sn(f.dock.sys)),h('span',{style:'flex:1'}),btn('Pick…',()=>startPick('Click the system the fleet is docked in',i=>{f.dock={sys:i,loc:'sys'};refresh();window.refreshFleetUI&&window.refreshFleetUI();}),'sm')),
+    h('label',{class:'ctl'},h('span',{class:'lbl'},'Location'),h('select',{onchange:e=>{f.dock.loc=e.target.value;refresh();}},opts.map(([v,t])=>h('option',{value:v,selected:f.dock.loc===v},t)))));}
+  if(f.status==='space'){det.append(h('div',{class:'row'},h('span',{class:'mut'},'Position'),h('b',null,f.pos?`${Math.round(f.pos[0])}, ${Math.round(f.pos[1])}`:'—'),h('span',{style:'flex:1'}),btn('Place on map',()=>{FL.edit=f.id;setTool('fleetpos');fleetBanner('Click where the fleet floats');},'sm')),h('div',{class:'note'},'You can also drag its marker on the map.'));}
+  if(f.status==='route'){const R=f.route=f.route||{mode:'trade',rid:null,from:0,to:0,t:0};
+   det.append(h('label',{class:'ctl'},h('span',{class:'lbl'},'Travelling'),h('select',{onchange:e=>{R.mode=e.target.value;refresh();}},[['trade','Along a trade route'],['dest','Between two systems (hyperlanes)']].map(([v,t])=>h('option',{value:v,selected:R.mode===v},t)))));
+   if(R.mode==='trade')det.append(h('label',{class:'ctl'},h('span',{class:'lbl'},'Route'),h('select',{onchange:e=>{R.rid=+e.target.value;refresh();}},S.routes.length?S.routes.map(r=>h('option',{value:r.id,selected:R.rid===r.id},`${r.num}. ${r.name}`)):[h('option',{value:''},'No trade routes')])));
+   else det.append(h('div',{class:'row'},h('span',{class:'mut',style:'width:40px'},'From'),h('b',null,sn(R.from)),h('span',{style:'flex:1'}),btn('Pick…',()=>startPick('Click the departure system',i=>{R.from=i;refresh();window.refreshFleetUI&&window.refreshFleetUI();}),'sm')),
+    h('div',{class:'row'},h('span',{class:'mut',style:'width:40px'},'To'),h('b',null,sn(R.to)),h('span',{style:'flex:1'}),btn('Pick…',()=>startPick('Click the destination system',i=>{R.to=i;refresh();window.refreshFleetUI&&window.refreshFleetUI();}),'sm')));
+   det.append(fSlider('Progress along the route',R,'t',0,1,.01,()=>draw(),v=>Math.round(v*100)+'%'),h('div',{class:'note'},'The dashed line shows the way ahead to the destination.'));}
+  // patrol
+  det.append(h('div',{class:'mut',style:'margin:12px 0 4px'},'Patrol area'),
+   h('div',{class:'note'},f.patrol?patrolStats(f):'No patrol area. Draw one anywhere — inside or outside the faction’s territory.'),
+   h('div',{class:'btns'},toolBtnF('patrol','Draw (lasso)',f),toolBtnF('patrolpoly','Draw (polygon)',f),f.patrol?btn('Clear',()=>{f.patrol=null;refresh();},'sm dng'):null),f.patrol?fCheck('Show area on the map',f,'showArea',draw):null);};
+ const toolBtnF=(tool,label,f)=>h('button',{class:'btn sm tbtn '+(TL.tool===tool?'on':''),'data-tool':tool,onclick:()=>{FL.edit=f.id;setTool(tool);fleetBanner('Draw the area '+f.name+' patrols');}},label);
+ buildList();buildDet();
+ return[sec('Fleets',list,h('div',{class:'btns'},btn('+ New fleet',()=>{const f=newFleet(S.activeFaction);if(!f)return;FL.edit=f.id;SEL={type:'fleet',id:f.id};refresh();draw();},'pri')),h('div',{class:'note'},'Fleets belong to the active faction (pick it in the Factions tab). Toggle them under Display → Map layers.')),
+  sec('Selected fleet',det),
+  sec('Display',fCheck('Show fleets',S.show,'fleets',draw),fCheck('Show patrol areas',S.show,'fleetAreas',draw),fCheck('Show fleet names',S.show,'fleetNames',draw))];}
 
 /* ================= SYSTEM VIEW (orbital diagram + editor) ================= */
 const SV={i:-1,sel:null,raf:0,items:[],t:0,info:null,multi:{planets:new Set(),stars:new Set(),belts:new Set()},lassoMode:false,lasso:null};

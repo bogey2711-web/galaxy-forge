@@ -1,7 +1,7 @@
 /* ================= INTERACTION STATE (read by renderer) ================= */
 const V={x:0,y:0,k:.45};
 const TL={tool:'select',mode:'paint',brush:34,poly:[],lasso:[],cursor:null,pick:null,place:'nebula',painting:false};
-const LASSO_T=['lasso','claim','dsector','msel'],POLY_T=['polygon','claimpoly','dsectorpoly','mselpoly'];
+const LASSO_T=['lasso','claim','dsector','msel','patrol'],POLY_T=['polygon','claimpoly','dsectorpoly','mselpoly','patrolpoly'];
 let MSEL=null,SEL=null,HOVER=null,HIT={sys:[],obj:[],lab:[]};
 let cssW=800,cssH=600,dpr=1;
 
@@ -65,6 +65,7 @@ function drawMapKey(c,vw,vh,k,ls,fam,T,sh,O,ex,ty,dry){
   const neb=['nebula','reflection','planetary','dark','remnant'].find(q=>kinds.has(q));
   if(neb)sym.push([(x,y)=>{const g=c.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,'rgba(255,110,170,.9)');g.addColorStop(1,'rgba(255,110,170,0)');c.fillStyle=g;c.fillRect(x-9,y-9,18,18);},'Nebula / remnant']);
   [['blackhole','#ffa24a',10,'Black hole'],['smbh','#ffb060',10,'Supermassive black hole'],['pulsar','#7fe6ff',8,'Pulsar / neutron star'],['cluster','#bcd4ff',20,'Star cluster'],['globular','#ffe0a8',16,'Globular cluster'],['wormhole','#b48cff',9,'Wormhole'],['anomaly','#ff7ad9',14,'Spatial anomaly'],['megastructure','#ffd36b',11,'Megastructure'],['graveyard','#9aa7b8',14,'Ship graveyard']].forEach(([kd,cl,r,l])=>{if(kinds.has(kd))sym.push([ic(kd,cl,r),l]);});}
+ if(sh.fleets&&(S.fleets||[]).length){sym.push([(x,y)=>{const fc=(S.factions[0]||{color:'#ff9040'}).color;c.save();c.translate(x,y);c.beginPath();c.moveTo(0,-7);c.lineTo(5.6,5.6);c.lineTo(0,2.5);c.lineTo(-5.6,5.6);c.closePath();c.fillStyle=fc;c.strokeStyle='rgba(0,0,0,.8)';c.lineWidth=1.3;c.fill();c.stroke();c.restore();},'Fleet (faction-coloured; ring = docked, dashed line = en route)']);if(sh.fleetAreas&&S.fleets.some(q=>q.patrol))sym.push([(x,y)=>{c.setLineDash([4,3]);c.strokeStyle='#9fe0b0';c.fillStyle='rgba(159,224,176,.15)';c.lineWidth=1.4;c.fillRect(x-9,y-6,18,12);c.strokeRect(x-9,y-6,18,12);c.setLineDash([]);},'Fleet patrol area']);}
  if(sh.objects&&sh.factions&&S.objects.some(o=>o.owner&&factionById(o.owner)))sym.push([(x,y)=>{c.strokeStyle='#9fe0b0';c.lineWidth=2;c.setLineDash([4,2.5]);c.beginPath();c.arc(x,y,7,0,TAU);c.stroke();c.setLineDash([]);c.fillStyle='#9fe0b0';c.beginPath();c.arc(x+5,y-5,2.6,0,TAU);c.fill();},'Faction-owned object (faction colour)']);
  if(sym.length){H('Symbols');sym.forEach(([d,l])=>R(d,l));}
  if(!rows.length)return;
@@ -85,7 +86,7 @@ function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,
  const ex=!!opt.export,vy=view.y,fam=`"${O.font}","Barlow Condensed",sans-serif`,ls=O.labelScale;let k=view.k,vx=view.x;
  if(opt.fit&&sh.mapKey){const kw=drawMapKey(c,vw,vh,k,ls,fam,T,sh,O,true,0,true);if(kw){const reserve=kw+44;k=Math.min(vw-reserve,vh)/(FRAME*1.06);vx=(vw/2-(vw-reserve)/2)/k;}}
  const X=x=>(x-vx)*k+vw/2,Y=y=>(y-vy)*k+vh/2;
- const HITL=ex?null:{sys:[],obj:[],lab:[]};
+ const HITL=ex?null:{sys:[],obj:[],lab:[],flt:[]};
  c.setTransform(pr,0,0,pr,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.setLineDash([]);c.textAlign='left';c.textBaseline='alphabetic';
  if(opt.transparent)c.clearRect(0,0,vw,vh);else{c.fillStyle=T.bg;c.fillRect(0,0,vw,vh);}
  const cutU=()=>{if(sh.unknown&&S.unknown.enabled&&D.ub){c.beginPath();c.rect(-1e5,-1e5,2e5,2e5);D.ub.forEach((p,q)=>q?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.clip('evenodd');}};
@@ -118,6 +119,7 @@ function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,
  if(sh.sectorTint)W(()=>{cutU();c.save();polyPath(D.silh);c.clip();for(const s of S.sectors){if(!s._own)continue;const f=factionById(s._own);if(!f||!f.visible)continue;if(!sectorPath(c,s))continue;c.fillStyle=rgba(f.color,.2);c.fill('evenodd');}c.restore();});
  if(sh.factions)W(()=>{cutU();for(const f of S.factions){if(!f.visible)continue;const t=D.terr[f.id];if(!t)continue;c.beginPath();for(const lp of t.loops){lp.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();}
   c.fillStyle=rgba(f.color,O.terrOpacity);c.fill('evenodd');c.lineJoin='round';c.strokeStyle=rgba(f.color,.22);c.lineWidth=O.terrBorder*4/k;c.stroke();c.strokeStyle=rgba(f.color,.95);c.lineWidth=O.terrBorder/k;c.stroke();}});
+ if(sh.fleets&&sh.fleetAreas)W(()=>{drawFleetAreas(c,k);});
  /* --- lanes --- */
  if(sh.lanes&&O.laneLevel>0)W(()=>{c.beginPath();const sy=S.systems;for(const[a,b,l]of D.lanes){if(l>O.laneLevel)continue;c.moveTo(sy[a].x,sy[a].y);c.lineTo(sy[b].x,sy[b].y);}c.strokeStyle=rgba(T.label.length===7?T.label:'#ffffff',.13);c.lineWidth=.8/k;c.stroke();});
  /* --- wormhole links --- */
@@ -152,6 +154,7 @@ function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,
    c.globalAlpha=1;vis.push({i,x,y,r,imp:s._imp});if(!ex)HITL.sys.push({i,x,y,r});}}
  /* --- route markers --- */
  for(const m of routeMarks){const rt=m.rt;if(rt.showNum){c.fillStyle='#000';c.strokeStyle=rt.color;c.lineWidth=1.4;c.beginPath();c.arc(m.x,m.y,8.5*Math.min(1.3,Math.max(.9,ls)),0,TAU);c.fill();c.stroke();c.fillStyle='#fff';c.font=`700 ${10.5*ls}px ${fam}`;c.textAlign='center';c.textBaseline='middle';c.fillText(rt.num,m.x,m.y+.5);c.textAlign='left';c.textBaseline='alphabetic';}}
+ if(sh.fleets)drawFleets(c,{X,Y,k,ls,vw,vh,ex,HITL});
  /* --- labels (collision managed) --- */
  const col=new Coll();const forceBox=(x0,y0,x1,y1)=>col.add([x0|0,y0|0,x1|0,y1|0]);
  // region tags
@@ -180,6 +183,7 @@ function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,
    const big=s._cap||s._imp>2.6;c.font=`${big?600:400} ${fs*(big?1.12:1)}px ${fam}`;const w=c.measureText(s.name).width,x0=v.x+v.r+2.5,b=[x0|0,(v.y-fs*.55)|0,(x0+w)|0,(v.y+fs*.5)|0];
    if(!forced&&col.hit(b))continue;col.add(b);c.globalAlpha=s._reg<0?.65:1;txt(s.name,x0,v.y+fs*.32,T.label,T.outline,2.3);if(s._fcap&&sh.factionCaps){const fc=factionById(s._fcap),dd=getD(s),pl=fc&&dd.planets[fc.capP];if(fc){const cap=pl?planetName(s,pl):'Capital';c.font=`600 ${fs*.9}px ${fam}`;const cw=c.measureText(cap).width;txt(cap,x0,v.y+fs*1.35,mixHex(fc.color,'#ffffff',.35),T.outline,2.3);col.add([x0|0,(v.y+fs*.6)|0,(x0+cw)|0,(v.y+fs*1.6)|0]);}}c.globalAlpha=1;if(++n>900)break;}}
 
+ if(sh.fleets&&sh.fleetNames)drawFleetNames(c,{col,txt,T,fam,ls,k,ex});
  /* --- interactive overlays --- */
  if(!ex){HIT=HITL;
   const ring=(x,y,r,color,w)=>{c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.arc(x,y,r,0,TAU);c.stroke();};

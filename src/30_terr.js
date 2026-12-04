@@ -73,12 +73,12 @@ function ensureCapitals(){S.systems.forEach(s=>{s._fcap=0;});
 const factionById=id=>S.factions.find(f=>f.id===id);
 function addFaction(name,color){const used=new Set(S.factions.map(f=>f.id));let id=1;while(used.has(id))id++;if(id>254)return null;const n=S.factions.length;
  const f={id,name:name||factionName(S.params.nameStyle,mkRng(Math.floor(Math.random()*4e9))),color:color||hslHex((n*137.5+20)%360,62,56),visible:true};S.factions.push(f);S.activeFaction=f.id;return f;}
-function removeFaction(id){pushHist();for(let k=0;k<D.grid.length;k++)if(D.grid[k]===id)D.grid[k]=0;S.factions=S.factions.filter(f=>f.id!==id);S.systems.forEach(s=>{if(s.ov===id)delete s.ov;});S.objects.forEach(o=>{if(o.owner===id)delete o.owner;});delete D.terr[id];
+function removeFaction(id){pushHist();for(let k=0;k<D.grid.length;k++)if(D.grid[k]===id)D.grid[k]=0;S.factions=S.factions.filter(f=>f.id!==id);S.systems.forEach(s=>{if(s.ov===id)delete s.ov;});S.objects.forEach(o=>{if(o.owner===id)delete o.owner;});S.fleets=(S.fleets||[]).filter(f=>f.faction!==id);delete D.terr[id];
  if(S.activeFaction===id)S.activeFaction=S.factions.length?S.factions[0].id:0;recomputeOwnership();}
 function clearTerritories(){pushHist();D.grid.fill(0);D.terr={};D.dirty.clear();S.systems.forEach(s=>{delete s.ov;});recomputeOwnership();}
 
 /* ---- random dominions ---- */
-function genDominions(k,coverage,organic){pushHist();const r=mkRng(Math.floor(Math.random()*4e9));D.grid.fill(0);S.factions=[];D.terr={};D.dirty.clear();S.systems.forEach(s=>{delete s.ov;});
+function genDominions(k,coverage,organic){pushHist();const r=mkRng(Math.floor(Math.random()*4e9));D.grid.fill(0);S.factions=[];S.fleets=[];D.terr={};D.dirty.clear();S.systems.forEach(s=>{delete s.ov;});
  const sy=S.systems;const cand=sy.map((s,i)=>i).filter(i=>sy[i]._pop>0&&sy[i]._reg>=0).sort((a,b)=>sy[b]._imp-sy[a]._imp).slice(0,Math.max(k*8,30));if(!cand.length)return;
  const chosen=[cand[r.int(0,Math.min(cand.length-1,8))]];while(chosen.length<k&&chosen.length<cand.length){let b=-1,bd=-1;for(const c of cand){let md=1e18;for(const ch of chosen)md=Math.min(md,Math.hypot(sy[c].x-sy[ch].x,sy[c].y-sy[ch].y));md*=.7+.6*r();if(md>bd){bd=md;b=c;}}chosen.push(b);}
  const used=new Set(),fs=chosen.map((c,n)=>{const f={id:n+1,name:uniqName(()=>factionName(S.params.nameStyle,r),used),color:hslHex((n*137.5+25)%360,60,56),visible:true,cap:c,str:r.range(.75,1.35),nseed:Math.floor(r()*1e6)};return f;});
@@ -121,4 +121,4 @@ function smartClaim(pts){const f=factionById(S.activeFaction);if(!f){toast('Add 
    if(best(-FRAME/2+(i+.5)*CELL,-FRAME/2+(j+.5)*CELL,idx))setCell(idx,f.id);}}
  dirtyAll();scheduleTerr(true);if(window.onTerritoryChanged)window.onTerritoryChanged();
  toast(sel.size<N?`Claimed ${sel.size} systems — only that many were reachable (${N} requested)`:`${f.name} claimed ${sel.size} connected systems`,3500);}
-function applyShape(pts){if(TL.tool==='dsector'||TL.tool==='dsectorpoly'){drawSector(pts);return;}if(TL.tool==='msel'||TL.tool==='mselpoly'){multiSelect(pts);return;}if(TL.tool==='claim'||TL.tool==='claimpoly'){if(TL.mode==='erase'){pushHist();fillPolygon(pts,0);scheduleTerr(true);}else smartClaim(pts);}else{pushHist();fillPolygon(pts,TL.mode==='paint'?S.activeFaction:0);scheduleTerr(true);}}
+function applyShape(pts){if(TL.tool==='patrol'||TL.tool==='patrolpoly'){setPatrol(pts);return;}if(TL.tool==='dsector'||TL.tool==='dsectorpoly'){drawSector(pts);return;}if(TL.tool==='msel'||TL.tool==='mselpoly'){multiSelect(pts);return;}if(TL.tool==='claim'||TL.tool==='claimpoly'){if(TL.mode==='erase'){pushHist();fillPolygon(pts,0);scheduleTerr(true);}else smartClaim(pts);}else{pushHist();fillPolygon(pts,TL.mode==='paint'?S.activeFaction:0);scheduleTerr(true);}}

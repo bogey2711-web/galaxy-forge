@@ -12,9 +12,9 @@ function defaultState(){return{
  params:{seed:randSeed(),shape:'spiral',dir:1,nSystems:1100,nSectors:26,arms:4,twist:2.2,bulge:.8,armStr:.75,elong:.88,rot:20,rough:.1,spacing:.55,nameStyle:'opera',
   nNebulae:16,nHoles:7,nClusters:9,nWormholes:2,nAnomalies:6,centerBH:true,settle:1},
  regions:DEFREG(),unknown:{enabled:true,name:'Unknown Regions',color:'#7a6ad8',start:150,span:62,inner:.7},
- systems:[],sectors:[],objects:[],routes:[],factions:[],activeFaction:0,nextId:1,
+ systems:[],sectors:[],objects:[],routes:[],fleets:[],factions:[],activeFaction:0,nextId:1,
  show:{title:true,tagline:true,legend:true,scale:true,credit:true,stars:true,dust:true,grid:true,gridLabels:true,body:true,regionFill:true,regionBorders:true,regionLabels:true,unknown:true,
-  glow:true,factionCaps:true,mapKey:true,sectorView:false,sectorBorders:true,sectorFill:true,structures:true,sectorLabels:true,objects:true,objectNames:true,lanes:true,routes:true,routeNames:false,systems:true,systemNames:true,factions:true,factionNames:true,sectorTint:false,capitals:true,wormholeLinks:true},
+  fleets:true,fleetAreas:true,fleetNames:true,glow:true,factionCaps:true,mapKey:true,sectorView:false,sectorBorders:true,sectorFill:true,structures:true,sectorLabels:true,objects:true,objectNames:true,lanes:true,routes:true,routeNames:false,systems:true,systemNames:true,factions:true,factionNames:true,sectorTint:false,capitals:true,wormholeLinks:true},
  opt:{regionStyle:'color',glow:.6,glowSize:1,shadeMax:.42,sectorFill:.14,drawIntoSelected:false,theme:'holo',font:'Barlow Condensed',labelScale:1,dotScale:1,dotMode:'star',regionOpacity:.5,sectorOpacity:1,terrOpacity:.26,terrBorder:2.2,gridCells:20,lyPerSquare:5000,roughReg:.09,laneLevel:2,sysLabels:'auto',sysLabelMin:0,routeCount:5,routeWind:.35,routeHop:10,controlShare:.5,clipGalaxy:true,claimReplace:false,claimSteal:false},
  gridRLE:null};}
 
@@ -167,7 +167,7 @@ function generateGalaxy(){const P=S.params;const rng=mkRng(hashStr('g|'+P.seed))
   return{id:i,x:+p.x.toFixed(1),y:+p.y.toFixed(1),name:uniqName(()=>genName(P.nameStyle,nrng),used),seed:Math.floor(rng()*4e9),sett:+sett.toFixed(2)};});
  const cen=kmeans(S.systems,P.nSectors,rng);const su=new Set();
  S.sectors=cen.map((c,i)=>({id:i+1,x:+c.x.toFixed(1),y:+c.y.toFixed(1),name:uniqName(()=>sectorName(P.nameStyle,nrng),su),color:null}));D.secGrid=null;
- S.nextId=1;S.factions=[];S.activeFaction=0;
+ S.nextId=1;S.factions=[];S.fleets=[];S.activeFaction=0;
  S.systems.forEach(s=>{delete s._d;});
  rebuildDerived();
  genObjects(rng);genRoutes(S.opt.routeCount,rng);rebuildDerived();}

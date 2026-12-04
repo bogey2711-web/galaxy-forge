@@ -1,7 +1,7 @@
 /* ================= SELECTION & INSPECTOR ================= */
-function select(type,id,fly){MSEL=null;SEL=type?{type,id}:null;renderInspector();draw();if(type==='route'&&window.refreshRouteUI&&TAB==='routes')window.refreshRouteUI();}
+function select(type,id,fly){MSEL=null;SEL=type?{type,id}:null;if(type==='fleet'){FL.edit=id;if(TAB!=='fleets'){TAB='fleets';buildRail();renderPanel();}else if(window.refreshFleetUI)window.refreshFleetUI();}renderInspector();draw();if(type==='route'&&window.refreshRouteUI&&TAB==='routes')window.refreshRouteUI();}
 function ownerName(o){const f=o?factionById(o):null;return f?f.name:'Independent / unclaimed';}
-function renderInspector(){const el=$('#inspector');if(S&&MSEL&&!SEL){renderBulkInspector(el);return;}if(!SEL||!S){el.style.display='none';return;}el.style.display='block';el.innerHTML='';
+function renderInspector(){const el=$('#inspector');if(S&&MSEL&&!SEL){renderBulkInspector(el);return;}if(!SEL||!S||SEL.type==='fleet'){el.style.display='none';return;}el.style.display='block';el.innerHTML='';
  const head=t=>h('h4',null,t,h('button',{class:'btn sm',onclick:()=>select(null)},'✕'));
  const kv=(...a)=>{const d=h('div',{class:'kv'});for(let i=0;i<a.length;i+=2)d.append(h('span',null,a[i]),h('span',null,a[i+1]));return d;};
  if(SEL.type==='system'){const s=S.systems[SEL.id];if(!s){el.style.display='none';return;}const d=getD(s);
@@ -76,6 +76,7 @@ function pinchInit(){const a=[...PTS.values()];PINCH={d:Math.hypot(a[0][0]-a[1][
 cvs.addEventListener('pointerdown',e=>{cvs.setPointerCapture(e.pointerId);const p=evPos(e);PTS.set(e.pointerId,p);if(PTS.size===2){pinchInit();return;}
  DOWN={p,btn:e.button,moved:0,x0:V.x,y0:V.y};DRAG=null;const w=s2w(p[0],p[1]);
  if(e.button!==0||SPACE){DRAG={type:'pan'};return;}
+ if(!TL.pick&&TL.tool==='select'&&!e.shiftKey){const fid=hitFleet(p);if(fid!=null){DRAG={type:'fleet',id:fid,moved:false};return;}}
  if(e.shiftKey&&!TL.pick&&TL.tool==='select'){TL.marq={a:p,b:p};DRAG={type:'marq'};return;}
  if(TL.pick||TL.tool==='select'){const L=!TL.pick&&hitLabel(p);if(L){DRAG={type:'label',L};return;}const sid=!TL.pick?hitSystem(p):null;if(sid!=null){DRAG={type:'sys',id:sid,last:null,moved:false};return;}const oid=!TL.pick&&hitObject(p);if(oid&&hitSystem(p)==null){DRAG={type:'obj',id:oid};return;}DRAG={type:'pan'};return;}
  if(TL.tool==='brush'){pushHist();const f=S.activeFaction;if(TL.mode==='paint'&&!f){toast('Add or select a faction first');DRAG=null;return;}TL.painting=true;DRAG={type:'paint',last:w};stamp(w[0],w[1],TL.brush,TL.mode==='paint'?f:0);scheduleTerr();draw();return;}
@@ -87,6 +88,7 @@ cvs.addEventListener('pointermove',e=>{const p=evPos(e);PTS.set(e.pointerId,p);T
  if(DRAG&&e.buttons){const w=s2w(p[0],p[1]);
   if(DRAG.type==='pan'){V.x=DOWN.x0-(p[0]-DOWN.p[0])/V.k;V.y=DOWN.y0-(p[1]-DOWN.p[1])/V.k;cvs.style.cursor='grabbing';}
   else if(DRAG.type==='label'&&DOWN.moved>3){const L=DRAG.L,t=L.kind==='region'?S.regions[L.id]:L.kind==='unknown'?S.unknown:L.kind==='sector'?S.sectors[L.id]:factionById(L.id);if(t)t.labelPos=[w[0],w[1]];}
+  else if(DRAG.type==='fleet'&&DOWN.moved>3){const fl=S.fleets.find(q=>q.id===DRAG.id);if(fl&&fl.status==='space'){fl.pos=[w[0],w[1]];DRAG.moved=true;cvs.style.cursor='grabbing';}}
   else if(DRAG.type==='sys'&&DOWN.moved>3){if(!DRAG.last){DRAG.last=s2w(DOWN.p[0],DOWN.p[1]);if(!(MSEL&&MSEL.systems.includes(DRAG.id)))select('system',DRAG.id);}
    const ids=MSEL&&MSEL.systems.includes(DRAG.id)?MSEL.systems:[DRAG.id],dx=w[0]-DRAG.last[0],dy=w[1]-DRAG.last[1];for(const i of ids){const s=S.systems[i];s.x+=dx;s.y+=dy;}DRAG.last=w;DRAG.moved=true;cvs.style.cursor='grabbing';}
   else if(DRAG.type==='obj'&&DOWN.moved>3){const o=S.objects.find(q=>q.id===DRAG.id);if(o){o.x=w[0];o.y=w[1];select('object',o.id);}}
@@ -105,6 +107,7 @@ function endPtr(e){const p=evPos(e);PTS.delete(e.pointerId);cvs.style.cursor='';
  const click=DOWN.moved<4;const w=s2w(p[0],p[1]);const d=DRAG;DRAG=null;const dn=DOWN;DOWN=null;
  if(d&&d.type==='paint'){TL.painting=false;scheduleTerr(true);if(window.onTerritoryChanged)window.onTerritoryChanged();return;}
  if(d&&d.type==='lasso'){const pts=TL.lasso;TL.lasso=[];if(pts.length>2)applyShape(pts);draw();return;}
+ if(d&&d.type==='fleet'){if(click)select('fleet',d.id);else if(d.moved){const fl=S.fleets.find(q=>q.id===d.id);if(fl)fl.pos=[+fl.pos[0].toFixed(1),+fl.pos[1].toFixed(1)];saveSoon();}draw();return;}
  if(d&&d.type==='sys'){if(d.moved)finishSysMove(d);else if(!click)draw();if(d.moved)return;}
  if(d&&(d.type==='label'||d.type==='obj')&&!click){saveSoon();return;}
  if(!click||dn.btn!==0)return;
@@ -115,6 +118,7 @@ function endPtr(e){const p=evPos(e);PTS.delete(e.pointerId);cvs.style.cursor='';
   case'polygon':case'claimpoly':case'dsectorpoly':case'mselpoly':{const f=S.activeFaction;if((TL.tool==='polygon'||TL.tool==='claimpoly')&&TL.mode==='paint'&&!f)return toast('Add or select a faction first');if(TL.poly.length>2){const a=w2s(TL.poly[0][0],TL.poly[0][1]);if(Math.hypot(a[0]-p[0],a[1]-p[1])<10){finishPolygon();return;}}TL.poly.push(w);draw();return;}
   case'sector':{if(TL.mode==='paint'&&!S.activeFaction)return toast('Add or select a faction first');const si=sectorAtWorld(w[0],w[1]);if(si<0)return;pushHist();fillSector(si,TL.mode==='paint'?S.activeFaction:0);scheduleTerr(true);if(window.onTerritoryChanged)window.onTerritoryChanged();return;}
   case'region':{if(TL.mode==='paint'&&!S.activeFaction)return toast('Add or select a faction first');const ri=regionAt(w[0],w[1]);if(ri<0&&!S.unknown.enabled)return;pushHist();fillRegion(ri,TL.mode==='paint'?S.activeFaction:0);scheduleTerr(true);if(window.onTerritoryChanged)window.onTerritoryChanged();return;}
+  case'fleetpos':{const fl=S.fleets.find(q=>q.id===FL.edit);if(fl){fl.status='space';fl.pos=[+w[0].toFixed(1),+w[1].toFixed(1)];}$('#banner').style.display='none';TL._fpBanner=false;setTool('select');if(window.refreshFleetUI)window.refreshFleetUI();draw();saveSoon();return;}
   case'place':{addObject(TL.place,[w[0],w[1]]);return;}}}
 cvs.addEventListener('pointerup',endPtr);cvs.addEventListener('pointercancel',endPtr);
 cvs.addEventListener('pointerleave',()=>{TL.cursor=null;hideTip();draw();});
