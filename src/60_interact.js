@@ -75,7 +75,7 @@ cvs.addEventListener('pointerdown',e=>{cvs.setPointerCapture(e.pointerId);const 
  DOWN={p,btn:e.button,moved:0,x0:V.x,y0:V.y};DRAG=null;const w=s2w(p[0],p[1]);
  if(e.button!==0||SPACE){DRAG={type:'pan'};return;}
  if(e.shiftKey&&!TL.pick&&TL.tool==='select'){TL.marq={a:p,b:p};DRAG={type:'marq'};return;}
- if(TL.pick||TL.tool==='select'){const L=!TL.pick&&hitLabel(p);if(L){DRAG={type:'label',L};return;}const oid=!TL.pick&&hitObject(p);if(oid&&hitSystem(p)==null){DRAG={type:'obj',id:oid};return;}DRAG={type:'pan'};return;}
+ if(TL.pick||TL.tool==='select'){const L=!TL.pick&&hitLabel(p);if(L){DRAG={type:'label',L};return;}const sid=!TL.pick?hitSystem(p):null;if(sid!=null){DRAG={type:'sys',id:sid,last:null,moved:false};return;}const oid=!TL.pick&&hitObject(p);if(oid&&hitSystem(p)==null){DRAG={type:'obj',id:oid};return;}DRAG={type:'pan'};return;}
  if(TL.tool==='brush'){pushHist();const f=S.activeFaction;if(TL.mode==='paint'&&!f){toast('Add or select a faction first');DRAG=null;return;}TL.painting=true;DRAG={type:'paint',last:w};stamp(w[0],w[1],TL.brush,TL.mode==='paint'?f:0);scheduleTerr();draw();return;}
  if(LASSO_T.includes(TL.tool)){TL.lasso=[w];DRAG={type:'lasso'};return;}
  DRAG={type:'click'};});
@@ -85,17 +85,24 @@ cvs.addEventListener('pointermove',e=>{const p=evPos(e);PTS.set(e.pointerId,p);T
  if(DRAG&&e.buttons){const w=s2w(p[0],p[1]);
   if(DRAG.type==='pan'){V.x=DOWN.x0-(p[0]-DOWN.p[0])/V.k;V.y=DOWN.y0-(p[1]-DOWN.p[1])/V.k;cvs.style.cursor='grabbing';}
   else if(DRAG.type==='label'&&DOWN.moved>3){const L=DRAG.L,t=L.kind==='region'?S.regions[L.id]:L.kind==='unknown'?S.unknown:L.kind==='sector'?S.sectors[L.id]:factionById(L.id);if(t)t.labelPos=[w[0],w[1]];}
+  else if(DRAG.type==='sys'&&DOWN.moved>3){if(!DRAG.last){DRAG.last=s2w(DOWN.p[0],DOWN.p[1]);if(!(MSEL&&MSEL.systems.includes(DRAG.id)))select('system',DRAG.id);}
+   const ids=MSEL&&MSEL.systems.includes(DRAG.id)?MSEL.systems:[DRAG.id],dx=w[0]-DRAG.last[0],dy=w[1]-DRAG.last[1];for(const i of ids){const s=S.systems[i];s.x+=dx;s.y+=dy;}DRAG.last=w;DRAG.moved=true;cvs.style.cursor='grabbing';}
   else if(DRAG.type==='obj'&&DOWN.moved>3){const o=S.objects.find(q=>q.id===DRAG.id);if(o){o.x=w[0];o.y=w[1];select('object',o.id);}}
   else if(DRAG.type==='marq'){TL.marq.b=p;}
   else if(DRAG.type==='paint'){strokeLine(DRAG.last[0],DRAG.last[1],w[0],w[1],TL.brush,TL.mode==='paint'?S.activeFaction:0);DRAG.last=w;scheduleTerr();}
   else if(DRAG.type==='lasso'){const l=TL.lasso[TL.lasso.length-1];if(Math.hypot(w[0]-l[0],w[1]-l[1])>3/V.k)TL.lasso.push(w);}
   draw();return;}
  if(!e.buttons)hoverAt(p);else draw();});
+function finishSysMove(d){const ids=MSEL&&MSEL.systems.includes(d.id)?MSEL.systems:[d.id];
+ for(const i of ids){const s=S.systems[i];s.x=+s.x.toFixed(1);s.y=+s.y.toFixed(1);s._reg=regionAt(s.x,s.y);}
+ D.sh=null;D.glow=null;assignSectors();buildGraph();S.routes.forEach(r=>delete r._path);recomputeOwnership();
+ if(typeof refreshRoutes==='function')refreshRoutes();renderInspector();saveSoon();draw();}
 function endPtr(e){const p=evPos(e);PTS.delete(e.pointerId);cvs.style.cursor='';if(PINCH){if(PTS.size<2)PINCH=null;DOWN=null;DRAG=null;return;}if(!DOWN)return;
  if(DRAG&&DRAG.type==='marq'){const m=TL.marq;TL.marq=null;DRAG=null;DOWN=null;if(m&&Math.hypot(m.b[0]-m.a[0],m.b[1]-m.a[1])>5){const a=s2w(Math.min(m.a[0],m.b[0]),Math.min(m.a[1],m.b[1])),b=s2w(Math.max(m.a[0],m.b[0]),Math.max(m.a[1],m.b[1]));const prev=(e.ctrlKey||e.metaKey)&&MSEL?MSEL.systems.slice():[];multiSelect([a,[b[0],a[1]],b,[a[0],b[1]]]);if(prev.length){MSEL={systems:[...new Set([...prev,...(MSEL?MSEL.systems:[])])]};renderInspector();}}draw();return;}
  const click=DOWN.moved<4;const w=s2w(p[0],p[1]);const d=DRAG;DRAG=null;const dn=DOWN;DOWN=null;
  if(d&&d.type==='paint'){TL.painting=false;scheduleTerr(true);if(window.onTerritoryChanged)window.onTerritoryChanged();return;}
  if(d&&d.type==='lasso'){const pts=TL.lasso;TL.lasso=[];if(pts.length>2)applyShape(pts);draw();return;}
+ if(d&&d.type==='sys'){if(d.moved)finishSysMove(d);else if(!click)draw();if(d.moved)return;}
  if(d&&(d.type==='label'||d.type==='obj')&&!click){saveSoon();return;}
  if(!click||dn.btn!==0)return;
  if(TL.pick&&TL.pick.build){const i=hitSystem(p);if(i!=null)buildAdd(i);return;}
