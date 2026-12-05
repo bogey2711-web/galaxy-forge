@@ -23,10 +23,10 @@ if(MOB){
  body.mobile #toolbar{display:none!important}
  body.mobile #rail{position:fixed;left:0;right:0;bottom:0;height:56px;z-index:40;flex-direction:row;padding:0;border-right:0;border-top:1px solid var(--line);overflow:hidden}
  body.mobile #rail button{flex:1;border-left:0;border-top:3px solid transparent;padding:5px 0;font-size:10px}
- body.mobile #rail button.on{border-left-color:transparent;border-top-color:var(--acc)}
+ body.mobile #rail button.on{border-left-color:transparent;border-top-color:var(--acc);background:#111b2c}body.mobile #rail button.on::before{display:none}
  body.mobile #panel{position:fixed;left:0;right:0;bottom:56px;height:62vh;z-index:35;border:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;transform:translateY(110%);transition:transform .22s;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
  body.mobile.sheet-open #panel{transform:none}
- body.mobile #panel h2{display:none}
+ body.mobile #panel h2,body.mobile #psearch{display:none}
  body.mobile #inspector{position:fixed;left:8px;right:8px;top:auto;bottom:64px;width:auto;max-height:42vh;z-index:34;font-size:13px}
  body.mobile.sheet-open #inspector{display:none!important}
  body.mobile input,body.mobile select,body.mobile textarea{font-size:16px}
@@ -43,7 +43,7 @@ if(MOB){
  // keep the tab set short and thumb-friendly
  ALLTABS.splice(0,ALLTABS.length,['map','🗺','Map'],['msys','📍','Systems'],['fleets','⚔','Fleets'],['net','✉','Requests'],['gal','🌌','Galaxies'],['display','◐','View']);
  TABS.splice(0,TABS.length,...ALLTABS);TAB='msys';
- buildRail=function(){const r=$('#rail');r.innerHTML='';TABS.forEach(([id,ic,lb])=>r.append(h('button',{class:(id==='map'?!M.open:(M.open&&id===TAB))?'on':'',onclick:()=>{if(id==='map'){closeSheet();}else{TAB=id;openSheet();renderPanel();}buildRail();}},h('span',{class:'ic'},ic),lb)));};
+ buildRail=function(){const r=$('#rail');r.innerHTML='';TABS.forEach(([id,ic,lb])=>r.append(h('button',{class:(id==='map'?!M.open:(M.open&&id===TAB))?'on':'',onclick:()=>{if(id==='map'){closeSheet();}else{TAB=id;openSheet();renderPanel();}buildRail();}},h('span',{class:'ic',html:icoSvg(id==='net'?'inbox':id,ic)}),lb)));};
  const _rp=renderPanel;renderPanel=function(){if(TAB==='map')TAB='msys';_rp();};
  const _na=netApplyRole;netApplyRole=function(){const keep=netLocked()?['map','msys','gal','net','fleets','display']:null;TABS.splice(0,TABS.length,...ALLTABS.filter(t=>!keep||keep.includes(t[0])));
   document.body.classList.toggle('rolef',!!netLocked());buildRail();renderPanel();renderInspector();draw();topBar();gate();};

@@ -16,7 +16,9 @@ function resize(){const r=cvs.parentElement.getBoundingClientRect();dpr=Math.min
 /* ================= PANELS ================= */
 const TABS=[['gal','🌌','Galaxies'],['galaxy','✦','Galaxy'],['regions','◎','Regions'],['names','Aa','Names'],['sectors','▦','Sectors'],['objects','☄','Objects'],['factions','⚑','Factions'],['fleets','⚔','Fleets'],['net','🔑','Keys'],['routes','⤳','Routes'],['display','◐','Display'],['export','⭳','Export']];
 let TAB='galaxy';
-function buildRail(){const r=$('#rail');r.innerHTML='';TABS.forEach(([id,ic,lb])=>r.append(h('button',{class:id===TAB?'on':'',onclick:()=>{TAB=id;buildRail();renderPanel();}},h('span',{class:'ic'},ic),lb)));}
+const ICO={gal:'<circle cx="12" cy="12" r="2.6"/><ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-28 12 12)"/>',galaxy:'<path d="M11 3l1.9 5.4L18 10l-5.1 1.6L11 17l-1.9-5.4L4 10l5.1-1.6z"/><path d="M19 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',regions:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2"/>',names:'<path d="M4 18L9 6l5 12M6 14h6M16 18v-7a2.5 2.5 0 015 0v7M16 15h5"/>',sectors:'<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 12h17M12 3.5v17"/>',objects:'<circle cx="16" cy="8" r="3.4"/><path d="M13.4 10.6L4 20M11 7.5L3.5 12.5M16.5 13.2L11.5 20.5"/>',factions:'<path d="M5 21V4M5 4.5h12l-2.5 4 2.5 4H5"/>',fleets:'<path d="M12 3l7 17-7-4-7 4z"/>',net:'<circle cx="8" cy="15.5" r="4"/><path d="M11 12.5L20 3.5M16.5 7l3 3M14 9.5l2.5 2.5"/>',routes:'<circle cx="5.5" cy="18" r="2.2"/><circle cx="18.5" cy="6" r="2.2"/><path d="M7.7 18c8.5 0 1.5-12 8.6-12"/>',display:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',export:'<path d="M12 3.5v12M7 10.5l5 5 5-5M4.5 20.5h15"/>',inbox:'<path d="M3 13l2.5-8h13L21 13v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/>',msys:'<path d="M12 21.5s7-6.2 7-11.5a7 7 0 10-14 0c0 5.3 7 11.5 7 11.5z"/><circle cx="12" cy="10" r="2.6"/>',map:'<path d="M3 6.5l6-2.5 6 2.5 6-2.5v14l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v14M15 6.5v14"/>'};
+const icoSvg=(id,fb)=>ICO[id]?`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICO[id]}</svg>`:fb;
+function buildRail(){const r=$('#rail');r.innerHTML='';TABS.forEach(([id,ic,lb])=>r.append(h('button',{class:id===TAB?'on':'',onclick:()=>{TAB=id;buildRail();renderPanel();}},h('span',{class:'ic',html:icoSvg(id,ic)}),lb)));}
 function renderPanel(){const b=$('#pbody');b.innerHTML='';$('#ptitle').textContent=TABS.find(t=>t[0]===TAB)[2];const fn={msys:tabMSys,gal:tabGal,galaxy:tabGalaxy,regions:tabRegions,names:tabNames,sectors:tabSectors,objects:tabObjects,factions:tabFactions,fleets:tabFleets,net:tabNet,routes:tabRoutes,display:tabDisplay,export:tabExport}[TAB];b.append(...fn());
  if(TAB==='factions'||TAB==='routes'||TAB==='fleets')syncToolbar();}
 function afterStructural(){recomputeOwnership();renderInspector();}
@@ -72,8 +74,8 @@ function tabNames(){const q=h('input',{type:'text',placeholder:'Search systems�
 
 /* ---- Objects tab ---- */
 function tabObjects(){const lst=h('div');let filter='all';
- const build=()=>{lst.innerHTML='';S.objects.filter(o=>filter==='all'||o.kind===filter).forEach(o=>{lst.append(h('div',{class:'item'+(SEL&&SEL.type==='object'&&SEL.id===o.id?' sel':'')},h('span',{class:'sw',style:`background:${o.color}`}),
-   h('input',{type:'text',value:o.name,oninput:e=>{o.name=e.target.value;draw();saveSoon();},onfocus:()=>select('object',o.id,false)}),h('span',{class:'meta'},OBJK[o.kind].label),btn('⌖',()=>{select('object',o.id);flyTo(o.x,o.y,1.6);},'sm'),btn('✕',()=>{delObject(o.id);build();},'sm dng')));});};
+ const build=()=>{lst.innerHTML='';S.objects.filter(o=>filter==='all'||o.kind===filter).forEach(o=>{lst.append(h('div',{class:'item f'+(SEL&&SEL.type==='object'&&SEL.id===o.id?' sel':'')},h('span',{class:'sw',style:`background:${o.color}`}),
+   h('input',{type:'text',value:o.name,oninput:e=>{o.name=e.target.value;draw();saveSoon();},onfocus:()=>select('object',o.id,false)}),btn('⌖',()=>{select('object',o.id);flyTo(o.x,o.y,1.6);},'sm'),btn('✕',()=>{delObject(o.id);build();},'sm dng'),h('span',{class:'meta'},OBJK[o.kind].label)));});};
  const kindSel=h('select',{onchange:()=>{TL.place=kindSel.value;}},Object.entries(OBJK).map(([k,v])=>h('option',{value:k,selected:k===TL.place},v.label)));
  const fil=h('select',{onchange:()=>{filter=fil.value;build();}},h('option',{value:'all'},'All kinds'),Object.entries(OBJK).map(([k,v])=>h('option',{value:k},v.label)));
  build();
@@ -86,17 +88,17 @@ function delObject(id){const o=S.objects.find(q=>q.id===id);S.objects=S.objects.
 /* ---- Factions tab ---- */
 function tabFactions(){const lst=h('div');const sub={},capBox={};
  const capRow=f=>{const s=f.cap!=null?S.systems[f.cap]:null,d=s?getD(s):null;
-  const psel=d&&d.planets.length?h('select',{style:'max-width:150px',onchange:e=>{f.capP=+e.target.value;f.capManual=true;draw();saveSoon();}},d.planets.map((p,i)=>h('option',{value:i,selected:i===f.capP},planetName(s,p)))):h('span',{class:'mut'},s?'(no planets)':'');
-  return h('div',{class:'row',style:'padding:0 0 8px 28px;gap:6px;flex-wrap:wrap;align-items:center'},h('span',{class:'mut'},'★ Capital'),h('b',{style:'cursor:pointer',onclick:()=>{if(s)flyTo(s.x,s.y,3);}},s?s.name:'none yet'),psel,
+  const psel=d&&d.planets.length?h('select',{style:'flex:1;min-width:0',onchange:e=>{f.capP=+e.target.value;f.capManual=true;draw();saveSoon();}},d.planets.map((p,i)=>h('option',{value:i,selected:i===f.capP},planetName(s,p)))):h('span',{class:'mut'},s?'(no planets)':'');
+  return h('div',{class:'cap',style:'padding:2px 0 10px 12px'},h('div',{style:'margin-bottom:5px'},h('span',{class:'mut'},'★ Capital  '),h('b',{style:'cursor:pointer;color:#e8f0ff',onclick:()=>{if(s)flyTo(s.x,s.y,3);}},s?s.name:'none yet')),h('div',{class:'row',style:'gap:5px;flex-wrap:nowrap;margin:0'},psel,
    btn('Pick…',()=>startPick('Click the system that holds '+f.name+'’s capital',i=>{f.cap=i;f.capP=pickCapPlanet(S.systems[i]);f.capManual=true;recomputeOwnership();refreshCaps();draw();saveSoon();}),'sm','Choose the capital system on the map'),
-   btn('Auto',()=>{f.capManual=false;f.cap=null;recomputeOwnership();refreshCaps();draw();saveSoon();},'sm','Pick the most important system the faction owns'));};
+   btn('Auto',()=>{f.capManual=false;f.cap=null;recomputeOwnership();refreshCaps();draw();saveSoon();},'sm','Pick the most important system the faction owns')));};
  const refreshCaps=()=>{S.factions.forEach(f=>{const b=capBox[f.id];if(b){b.innerHTML='';b.append(capRow(f));}});};
  const build=()=>{lst.innerHTML='';S.factions.forEach(f=>{const st=h('span',{class:'meta'});sub[f.id]=st;const upd=()=>{st.firstChild.textContent=`${f._sys||0} sys · ${f._sec||0} sec · ${f._obj||0} obj · claim `;};st.append(document.createTextNode(''),h('input',{type:'number',min:1,max:3000,value:f.target||30,title:'Number of systems this faction claims with the Smart claim tool',style:'width:62px;padding:2px 5px',oninput:e=>{f.target=Math.max(1,+e.target.value||1);},onclick:e=>e.stopPropagation()}),' systems');upd();st._u=upd;
   const cb=h('div');capBox[f.id]=cb;cb.append(capRow(f));
   lst.append(h('div',{class:'item f'+(S.activeFaction===f.id?' sel':'')},h('input',{type:'radio',name:'af',checked:S.activeFaction===f.id,onchange:()=>{S.activeFaction=f.id;build();}}),h('input',{type:'color',value:f.color,oninput:e=>{f.color=e.target.value;draw();}}),
-   h('input',{type:'text',value:f.name,oninput:e=>{f.name=e.target.value;draw();}}),st,
+   h('input',{type:'text',value:f.name,oninput:e=>{f.name=e.target.value;draw();}}),
    btn(f.visible?'👁':'⊘',e=>{f.visible=!f.visible;e.target.textContent=f.visible?'👁':'⊘';draw();},'sm','Show / hide territory'),
-   btn('✕',()=>{removeFaction(f.id);build();draw();},'sm dng','Delete faction')),cb);});
+   btn('✕',()=>{removeFaction(f.id);build();draw();},'sm dng','Delete faction'),st),cb);});
   if(!S.factions.length)lst.append(h('div',{class:'note'},'No factions yet. Add one, then paint its dominion on the map — or generate a few at random.'));};
  window.onTerritoryChanged=()=>{S.factions.forEach(f=>{if(sub[f.id]&&sub[f.id]._u)sub[f.id]._u();});refreshCaps();};
  build();
@@ -142,7 +144,7 @@ function tabRoutes(){const lst=h('div'),det=h('div');
 /* ---- Display tab ---- */
 function tabDisplay(){const t=(label,key)=>fCheck(label,S.show,key,draw);
  const loadFont=()=>{document.fonts.load(`700 20px "${S.opt.font}"`).then(draw);draw();};
- return[sec('Look',fSelect('Theme',S.opt,'theme',Object.entries(THEMES).map(([k,v])=>[k,v.label]),draw),fSelect('Map font',S.opt,'font',FONTS.map(f=>[f,f]),loadFont),fSlider('Label size',S.opt,'labelScale',.6,2.2,.05,draw),fSlider('System dot size',S.opt,'dotScale',.5,2.5,.05,draw),
+ return[sec('Look',fSelect('Theme',S.opt,'theme',Object.entries(THEMES).map(([k,v])=>[k,v.nm]),draw),fSelect('Map font',S.opt,'font',FONTS.map(f=>[f,f]),loadFont),fSlider('Label size',S.opt,'labelScale',.6,2.2,.05,draw),fSlider('System dot size',S.opt,'dotScale',.5,2.5,.05,draw),
    fSelect('Dot colour',S.opt,'dotMode',[['star','Star type'],['faction','Controlling faction'],['region','Region'],['pop','Inhabited']],draw)),
   sec('Names & titles',t('Galaxy title','title'),t('Tagline / quote','tagline'),t('Route legend','legend'),t('Scale bar','scale'),t('Credit line','credit'),t('Region name tags','regionLabels'),t('Sector names','sectorLabels'),t('System names','systemNames'),
    fSelect('System names shown',S.opt,'sysLabels',[['auto','All that fit'],['inhabited','Inhabited only'],['major','Capitals & major only'],['none','None']],draw),fSlider('Hide minor systems below importance',S.opt,'sysLabelMin',0,4,.1,draw),

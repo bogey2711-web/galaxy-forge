@@ -88,7 +88,7 @@ input[type=color]{width:30px;height:26px;padding:0;border:1px solid var(--line);
 #modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(1180px,100%);height:min(760px,100%);display:flex;flex-direction:column;overflow:hidden}
 #modal .head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
 #modal .head input{font-size:18px;font-weight:600;max-width:320px}
-#modal .mbody{flex:1;display:grid;grid-template-columns:1fr 340px;min-height:0}
+#modal .mbody{flex:1;display:grid;grid-template-columns:1fr 390px;min-height:0}
 #smCanvasWrap{position:relative;min-width:0;background:#02040a}
 #smCanvas{position:absolute;inset:0;width:100%;height:100%}
 #modal.ro #smSide,#modal.ro #smTools,#inspector.ro{pointer-events:none;opacity:.55}
@@ -105,14 +105,67 @@ input[type=color]{width:30px;height:26px;padding:0;border:1px solid var(--line);
  #stage{grid-column:2;grid-row:1}
  #panel{grid-column:2;grid-row:2;border-top:1px solid var(--line)}
  #inspector{width:220px;font-size:11px}
+ #psearch{display:none}
  #modal .mbody{grid-template-columns:1fr;grid-template-rows:55% 45%}
 }
+
+/* ---- polish ---- */
+:root{--glow:0 0 0 3px rgba(76,194,255,.18)}
+*{scrollbar-width:thin;scrollbar-color:#2a3a58 transparent}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#2a3a58;border-radius:6px;border:2px solid transparent;background-clip:content-box}::-webkit-scrollbar-thumb:hover{background:#3b5180;background-clip:content-box;border:2px solid transparent}
+#rail{background:linear-gradient(180deg,#0d1424,#090e19);padding:8px 0}
+#rail button{border-left:0;border-radius:0;position:relative;padding:10px 2px 8px;transition:color .15s,background .15s}
+#rail button .ic{display:block;line-height:0}#rail button .ic svg{display:block}
+#rail button.on{background:linear-gradient(90deg,rgba(76,194,255,.16),transparent);color:#7fd6ff}
+#rail button.on::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+#panel{background:linear-gradient(180deg,#101828,#0d1422)}
+#panel h2{display:flex;align-items:center;height:48px;padding:0 16px;margin:0;font-size:14px;letter-spacing:.12em;border-bottom:1px solid var(--line);background:rgba(13,20,34,.96);backdrop-filter:blur(6px)}
+#psearch{position:sticky;top:48px;z-index:3;padding:9px 14px 8px;background:rgba(13,20,34,.96);border-bottom:1px solid var(--line)}
+#psearch #search{width:100%!important;padding:7px 10px 7px 30px!important;border-radius:20px;background:#0a101b url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238493b0' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M20 20l-4-4'/></svg>") no-repeat 9px 50%/15px}
+#psearch #sugg{position:absolute;top:calc(100% - 2px);bottom:auto;left:14px;right:14px;z-index:20;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+#panel .body{padding:2px 16px 60px}
+.sec{border-top:0;margin-top:14px;padding:12px 12px 10px;background:rgba(255,255,255,.022);border:1px solid #1b2740;border-radius:12px}
+.sec>h3{display:flex;align-items:center;gap:8px;margin:0 0 9px;font-size:11px;color:#9fb0cf}
+.sec>h3::before{content:"";width:3px;height:11px;border-radius:2px;background:var(--acc);opacity:.8}
+.btn{border-radius:8px;background:linear-gradient(180deg,#1d2a47,#172138);border-color:#2c3b5c;box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
+.btn:hover{background:linear-gradient(180deg,#26375c,#1c2a47)}.btn:active{transform:translateY(1px)}
+.btn.pri{background:linear-gradient(180deg,#34a0e6,#2276b5);border-color:#5bd0ff;box-shadow:0 2px 10px rgba(52,160,230,.25)}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--glow)}
+input[type=text],input[type=number],input[type=password],select,textarea{border-radius:8px;transition:border-color .15s,box-shadow .15s}
+input[type=text]:focus,select:focus,textarea:focus,input[type=number]:focus,input[type=password]:focus{outline:none;box-shadow:var(--glow);border-color:var(--acc)}
+input[type=password]{width:100%;background:#0a101b;border:1px solid var(--line);color:var(--txt);padding:6px 8px;font:inherit}
+select{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238493b0' stroke-width='2.4' stroke-linecap='round'><path d='M6 9l6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:right 8px center;background-size:14px;padding-right:28px}
+.item{border-radius:9px;padding:6px 8px}
+.item input[type=text]{flex:1 1 0;min-width:0;width:auto}
+.item.f{flex-wrap:wrap}.item.f .meta{flex-basis:100%;padding-left:2px;margin-top:-1px}
+.item.sel{box-shadow:inset 3px 0 0 var(--acc)}
+.chk{padding:2px 0}
+input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(--acc)}
+.sw{box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+input[type=color]{width:34px;height:28px;border-radius:7px;padding:2px;background:#0a101b}
+.note{line-height:1.45}
+/* toolbar */
+#toolbar{justify-content:flex-start;left:12px;right:12px;max-width:calc(100% - 24px);overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;gap:3px;padding:6px 8px;border-radius:14px;bottom:12px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#toolbar::-webkit-scrollbar{height:5px}
+#toolbar .sep{flex:none}
+#toolbar .tb{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:36px;padding:4px 4px;border-radius:9px;font-size:11px;color:#c4d0e8}
+#toolbar .tb .ti{font-size:17px;line-height:1.1}#toolbar .tb .tc{font-size:9.5px;letter-spacing:.02em;color:#8d9cba;white-space:nowrap}
+#toolbar .tb.on{background:#17406a;border-color:var(--acc);color:#fff}#toolbar .tb.on .tc{color:#bfe6ff}
+#toolbar>input[type=range]{width:52px}#toolbar .sep{margin:0 1px}
+#toast{bottom:92px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#banner{top:14px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#inspector{border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+/* system view side panel */
+#smSide .row{flex-wrap:wrap}#smSide input[type=number]{width:64px;flex:none}#smSide .row select{min-width:110px}#smSide input[type=text]{min-width:90px}
+#modal .box{border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+#modal .head{background:linear-gradient(180deg,#131c30,#0f1626)}
+#smSide .grp{border-radius:11px}
 </style>
 </head>
 <body>
 <div id="app">
   <nav id="rail"></nav>
-  <aside id="panel"><h2 id="ptitle"></h2><div class="body" id="pbody"></div></aside>
+  <aside id="panel"><h2 id="ptitle"></h2><div id="psearch"></div><div class="body" id="pbody"></div></aside>
   <main id="stage">
     <canvas id="map"></canvas>
     <div id="banner"></div>
@@ -227,10 +280,10 @@ const OBJK={
  graveyard:{label:'Ship graveyard',cols:['#9aa7b8'],r:[14,24],suf:['Graveyard','Wreckfield']}
 };
 const THEMES={
- holo:{label:'Holographic blue',bg:'#04070d',star:'#bcd4ff',body:'rgba(52,104,156,.36)',bodyEdge:'rgba(150,205,255,.6)',grid:'rgba(120,160,210,.10)',gridText:'rgba(195,210,235,.5)',label:'#e2ebff',outline:'rgba(4,8,16,.85)',sector:'rgba(255,255,255,.5)',border:'rgba(255,255,255,.16)',title:'#ffffff',shade:'0,4,12',legendBg:'rgba(8,14,26,.74)',legendLine:'rgba(255,255,255,.35)',halo:'rgba(40,120,180,.30)',dust:['rgba(60,175,205,.55)','rgba(40,110,195,.5)','rgba(120,215,240,.45)','rgba(70,90,175,.5)','rgba(200,232,255,.38)'],tagBg:'rgba(6,10,18,.88)',tagFg:'#ffffff'},
- void:{label:'Void (monochrome)',bg:'#000000',star:'#d0d0d0',body:'rgba(255,255,255,.07)',bodyEdge:'rgba(255,255,255,.4)',grid:'rgba(255,255,255,.07)',gridText:'rgba(255,255,255,.4)',label:'#f0f0f0',outline:'rgba(0,0,0,.9)',sector:'rgba(255,255,255,.45)',border:'rgba(255,255,255,.14)',title:'#ffffff',legendBg:'rgba(0,0,0,.7)',legendLine:'rgba(255,255,255,.35)',halo:'rgba(255,255,255,.07)',dust:['rgba(255,255,255,.28)','rgba(200,200,200,.25)','rgba(160,160,170,.3)','rgba(255,255,255,.18)','rgba(120,120,130,.3)'],tagBg:'rgba(0,0,0,.85)',tagFg:'#ffffff'},
- atlas:{label:'Parchment atlas',bg:'#d9c9a3',star:'#8a7650',body:'rgba(120,90,50,.18)',bodyEdge:'rgba(90,62,30,.7)',grid:'rgba(90,62,30,.16)',gridText:'rgba(70,48,22,.6)',label:'#2a1c0e',outline:'rgba(233,220,190,.9)',sector:'rgba(60,38,16,.6)',border:'rgba(70,45,20,.28)',title:'#2a1c0e',legendBg:'rgba(233,220,190,.82)',legendLine:'rgba(60,38,16,.5)',halo:'rgba(120,90,50,.15)',dust:['rgba(110,80,45,.3)','rgba(140,105,60,.28)','rgba(90,60,30,.25)','rgba(160,125,80,.3)','rgba(100,75,45,.2)'],tagBg:'rgba(233,220,190,.92)',tagFg:'#2a1c0e'},
- blueprint:{label:'Blueprint',bg:'#0c2a55',star:'#cfe4ff',body:'rgba(255,255,255,.08)',bodyEdge:'rgba(255,255,255,.7)',grid:'rgba(255,255,255,.14)',gridText:'rgba(255,255,255,.6)',label:'#eaf4ff',outline:'rgba(8,30,66,.9)',sector:'rgba(255,255,255,.55)',border:'rgba(255,255,255,.22)',title:'#ffffff',legendBg:'rgba(8,30,66,.8)',legendLine:'rgba(255,255,255,.5)',halo:'rgba(120,180,255,.12)',dust:['rgba(160,210,255,.25)','rgba(120,170,240,.25)','rgba(200,230,255,.2)','rgba(100,150,230,.25)','rgba(255,255,255,.15)'],tagBg:'rgba(8,30,66,.9)',tagFg:'#ffffff'}
+ holo:{nm:'Holographic blue',bg:'#04070d',star:'#bcd4ff',body:'rgba(52,104,156,.36)',bodyEdge:'rgba(150,205,255,.6)',grid:'rgba(120,160,210,.10)',gridText:'rgba(195,210,235,.5)',label:'#e2ebff',outline:'rgba(4,8,16,.85)',sector:'rgba(255,255,255,.5)',border:'rgba(255,255,255,.16)',title:'#ffffff',shade:'0,4,12',legendBg:'rgba(8,14,26,.74)',legendLine:'rgba(255,255,255,.35)',halo:'rgba(40,120,180,.30)',dust:['rgba(60,175,205,.55)','rgba(40,110,195,.5)','rgba(120,215,240,.45)','rgba(70,90,175,.5)','rgba(200,232,255,.38)'],tagBg:'rgba(6,10,18,.88)',tagFg:'#ffffff'},
+ void:{nm:'Void (monochrome)',bg:'#000000',star:'#d0d0d0',body:'rgba(255,255,255,.07)',bodyEdge:'rgba(255,255,255,.4)',grid:'rgba(255,255,255,.07)',gridText:'rgba(255,255,255,.4)',label:'#f0f0f0',outline:'rgba(0,0,0,.9)',sector:'rgba(255,255,255,.45)',border:'rgba(255,255,255,.14)',title:'#ffffff',legendBg:'rgba(0,0,0,.7)',legendLine:'rgba(255,255,255,.35)',halo:'rgba(255,255,255,.07)',dust:['rgba(255,255,255,.28)','rgba(200,200,200,.25)','rgba(160,160,170,.3)','rgba(255,255,255,.18)','rgba(120,120,130,.3)'],tagBg:'rgba(0,0,0,.85)',tagFg:'#ffffff'},
+ atlas:{nm:'Parchment atlas',bg:'#d9c9a3',star:'#8a7650',body:'rgba(120,90,50,.18)',bodyEdge:'rgba(90,62,30,.7)',grid:'rgba(90,62,30,.16)',gridText:'rgba(70,48,22,.6)',label:'#2a1c0e',outline:'rgba(233,220,190,.9)',sector:'rgba(60,38,16,.6)',border:'rgba(70,45,20,.28)',title:'#2a1c0e',legendBg:'rgba(233,220,190,.82)',legendLine:'rgba(60,38,16,.5)',halo:'rgba(120,90,50,.15)',dust:['rgba(110,80,45,.3)','rgba(140,105,60,.28)','rgba(90,60,30,.25)','rgba(160,125,80,.3)','rgba(100,75,45,.2)'],tagBg:'rgba(233,220,190,.92)',tagFg:'#2a1c0e'},
+ blueprint:{nm:'Blueprint',bg:'#0c2a55',star:'#cfe4ff',body:'rgba(255,255,255,.08)',bodyEdge:'rgba(255,255,255,.7)',grid:'rgba(255,255,255,.14)',gridText:'rgba(255,255,255,.6)',label:'#eaf4ff',outline:'rgba(8,30,66,.9)',sector:'rgba(255,255,255,.55)',border:'rgba(255,255,255,.22)',title:'#ffffff',legendBg:'rgba(8,30,66,.8)',legendLine:'rgba(255,255,255,.5)',halo:'rgba(120,180,255,.12)',dust:['rgba(160,210,255,.25)','rgba(120,170,240,.25)','rgba(200,230,255,.2)','rgba(100,150,230,.25)','rgba(255,255,255,.15)'],tagBg:'rgba(8,30,66,.9)',tagFg:'#ffffff'}
 };
 const FONTS=['Barlow Condensed','Rajdhani','Orbitron','Exo 2','Cinzel','Share Tech Mono'];
 const R=1000, FRAME=2400, GN=512, CELL=FRAME/GN;
@@ -829,7 +882,9 @@ function resize(){const r=cvs.parentElement.getBoundingClientRect();dpr=Math.min
 /* ================= PANELS ================= */
 const TABS=[['gal','🌌','Galaxies'],['galaxy','✦','Galaxy'],['regions','◎','Regions'],['names','Aa','Names'],['sectors','▦','Sectors'],['objects','☄','Objects'],['factions','⚑','Factions'],['fleets','⚔','Fleets'],['net','🔑','Keys'],['routes','⤳','Routes'],['display','◐','Display'],['export','⭳','Export']];
 let TAB='galaxy';
-function buildRail(){const r=$('#rail');r.innerHTML='';TABS.forEach(([id,ic,lb])=>r.append(h('button',{class:id===TAB?'on':'',onclick:()=>{TAB=id;buildRail();renderPanel();}},h('span',{class:'ic'},ic),lb)));}
+const ICO={gal:'<circle cx="12" cy="12" r="2.6"/><ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-28 12 12)"/>',galaxy:'<path d="M11 3l1.9 5.4L18 10l-5.1 1.6L11 17l-1.9-5.4L4 10l5.1-1.6z"/><path d="M19 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',regions:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2"/>',names:'<path d="M4 18L9 6l5 12M6 14h6M16 18v-7a2.5 2.5 0 015 0v7M16 15h5"/>',sectors:'<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 12h17M12 3.5v17"/>',objects:'<circle cx="16" cy="8" r="3.4"/><path d="M13.4 10.6L4 20M11 7.5L3.5 12.5M16.5 13.2L11.5 20.5"/>',factions:'<path d="M5 21V4M5 4.5h12l-2.5 4 2.5 4H5"/>',fleets:'<path d="M12 3l7 17-7-4-7 4z"/>',net:'<circle cx="8" cy="15.5" r="4"/><path d="M11 12.5L20 3.5M16.5 7l3 3M14 9.5l2.5 2.5"/>',routes:'<circle cx="5.5" cy="18" r="2.2"/><circle cx="18.5" cy="6" r="2.2"/><path d="M7.7 18c8.5 0 1.5-12 8.6-12"/>',display:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',export:'<path d="M12 3.5v12M7 10.5l5 5 5-5M4.5 20.5h15"/>',inbox:'<path d="M3 13l2.5-8h13L21 13v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/>',msys:'<path d="M12 21.5s7-6.2 7-11.5a7 7 0 10-14 0c0 5.3 7 11.5 7 11.5z"/><circle cx="12" cy="10" r="2.6"/>',map:'<path d="M3 6.5l6-2.5 6 2.5 6-2.5v14l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v14M15 6.5v14"/>'};
+const icoSvg=(id,fb)=>ICO[id]?`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICO[id]}</svg>`:fb;
+function buildRail(){const r=$('#rail');r.innerHTML='';TABS.forEach(([id,ic,lb])=>r.append(h('button',{class:id===TAB?'on':'',onclick:()=>{TAB=id;buildRail();renderPanel();}},h('span',{class:'ic',html:icoSvg(id,ic)}),lb)));}
 function renderPanel(){const b=$('#pbody');b.innerHTML='';$('#ptitle').textContent=TABS.find(t=>t[0]===TAB)[2];const fn={msys:tabMSys,gal:tabGal,galaxy:tabGalaxy,regions:tabRegions,names:tabNames,sectors:tabSectors,objects:tabObjects,factions:tabFactions,fleets:tabFleets,net:tabNet,routes:tabRoutes,display:tabDisplay,export:tabExport}[TAB];b.append(...fn());
  if(TAB==='factions'||TAB==='routes'||TAB==='fleets')syncToolbar();}
 function afterStructural(){recomputeOwnership();renderInspector();}
@@ -885,8 +940,8 @@ function tabNames(){const q=h('input',{type:'text',placeholder:'Search systems�
 
 /* ---- Objects tab ---- */
 function tabObjects(){const lst=h('div');let filter='all';
- const build=()=>{lst.innerHTML='';S.objects.filter(o=>filter==='all'||o.kind===filter).forEach(o=>{lst.append(h('div',{class:'item'+(SEL&&SEL.type==='object'&&SEL.id===o.id?' sel':'')},h('span',{class:'sw',style:`background:${o.color}`}),
-   h('input',{type:'text',value:o.name,oninput:e=>{o.name=e.target.value;draw();saveSoon();},onfocus:()=>select('object',o.id,false)}),h('span',{class:'meta'},OBJK[o.kind].label),btn('⌖',()=>{select('object',o.id);flyTo(o.x,o.y,1.6);},'sm'),btn('✕',()=>{delObject(o.id);build();},'sm dng')));});};
+ const build=()=>{lst.innerHTML='';S.objects.filter(o=>filter==='all'||o.kind===filter).forEach(o=>{lst.append(h('div',{class:'item f'+(SEL&&SEL.type==='object'&&SEL.id===o.id?' sel':'')},h('span',{class:'sw',style:`background:${o.color}`}),
+   h('input',{type:'text',value:o.name,oninput:e=>{o.name=e.target.value;draw();saveSoon();},onfocus:()=>select('object',o.id,false)}),btn('⌖',()=>{select('object',o.id);flyTo(o.x,o.y,1.6);},'sm'),btn('✕',()=>{delObject(o.id);build();},'sm dng'),h('span',{class:'meta'},OBJK[o.kind].label)));});};
  const kindSel=h('select',{onchange:()=>{TL.place=kindSel.value;}},Object.entries(OBJK).map(([k,v])=>h('option',{value:k,selected:k===TL.place},v.label)));
  const fil=h('select',{onchange:()=>{filter=fil.value;build();}},h('option',{value:'all'},'All kinds'),Object.entries(OBJK).map(([k,v])=>h('option',{value:k},v.label)));
  build();
@@ -899,17 +954,17 @@ function delObject(id){const o=S.objects.find(q=>q.id===id);S.objects=S.objects.
 /* ---- Factions tab ---- */
 function tabFactions(){const lst=h('div');const sub={},capBox={};
  const capRow=f=>{const s=f.cap!=null?S.systems[f.cap]:null,d=s?getD(s):null;
-  const psel=d&&d.planets.length?h('select',{style:'max-width:150px',onchange:e=>{f.capP=+e.target.value;f.capManual=true;draw();saveSoon();}},d.planets.map((p,i)=>h('option',{value:i,selected:i===f.capP},planetName(s,p)))):h('span',{class:'mut'},s?'(no planets)':'');
-  return h('div',{class:'row',style:'padding:0 0 8px 28px;gap:6px;flex-wrap:wrap;align-items:center'},h('span',{class:'mut'},'★ Capital'),h('b',{style:'cursor:pointer',onclick:()=>{if(s)flyTo(s.x,s.y,3);}},s?s.name:'none yet'),psel,
+  const psel=d&&d.planets.length?h('select',{style:'flex:1;min-width:0',onchange:e=>{f.capP=+e.target.value;f.capManual=true;draw();saveSoon();}},d.planets.map((p,i)=>h('option',{value:i,selected:i===f.capP},planetName(s,p)))):h('span',{class:'mut'},s?'(no planets)':'');
+  return h('div',{class:'cap',style:'padding:2px 0 10px 12px'},h('div',{style:'margin-bottom:5px'},h('span',{class:'mut'},'★ Capital  '),h('b',{style:'cursor:pointer;color:#e8f0ff',onclick:()=>{if(s)flyTo(s.x,s.y,3);}},s?s.name:'none yet')),h('div',{class:'row',style:'gap:5px;flex-wrap:nowrap;margin:0'},psel,
    btn('Pick…',()=>startPick('Click the system that holds '+f.name+'’s capital',i=>{f.cap=i;f.capP=pickCapPlanet(S.systems[i]);f.capManual=true;recomputeOwnership();refreshCaps();draw();saveSoon();}),'sm','Choose the capital system on the map'),
-   btn('Auto',()=>{f.capManual=false;f.cap=null;recomputeOwnership();refreshCaps();draw();saveSoon();},'sm','Pick the most important system the faction owns'));};
+   btn('Auto',()=>{f.capManual=false;f.cap=null;recomputeOwnership();refreshCaps();draw();saveSoon();},'sm','Pick the most important system the faction owns')));};
  const refreshCaps=()=>{S.factions.forEach(f=>{const b=capBox[f.id];if(b){b.innerHTML='';b.append(capRow(f));}});};
  const build=()=>{lst.innerHTML='';S.factions.forEach(f=>{const st=h('span',{class:'meta'});sub[f.id]=st;const upd=()=>{st.firstChild.textContent=`${f._sys||0} sys · ${f._sec||0} sec · ${f._obj||0} obj · claim `;};st.append(document.createTextNode(''),h('input',{type:'number',min:1,max:3000,value:f.target||30,title:'Number of systems this faction claims with the Smart claim tool',style:'width:62px;padding:2px 5px',oninput:e=>{f.target=Math.max(1,+e.target.value||1);},onclick:e=>e.stopPropagation()}),' systems');upd();st._u=upd;
   const cb=h('div');capBox[f.id]=cb;cb.append(capRow(f));
   lst.append(h('div',{class:'item f'+(S.activeFaction===f.id?' sel':'')},h('input',{type:'radio',name:'af',checked:S.activeFaction===f.id,onchange:()=>{S.activeFaction=f.id;build();}}),h('input',{type:'color',value:f.color,oninput:e=>{f.color=e.target.value;draw();}}),
-   h('input',{type:'text',value:f.name,oninput:e=>{f.name=e.target.value;draw();}}),st,
+   h('input',{type:'text',value:f.name,oninput:e=>{f.name=e.target.value;draw();}}),
    btn(f.visible?'👁':'⊘',e=>{f.visible=!f.visible;e.target.textContent=f.visible?'👁':'⊘';draw();},'sm','Show / hide territory'),
-   btn('✕',()=>{removeFaction(f.id);build();draw();},'sm dng','Delete faction')),cb);});
+   btn('✕',()=>{removeFaction(f.id);build();draw();},'sm dng','Delete faction'),st),cb);});
   if(!S.factions.length)lst.append(h('div',{class:'note'},'No factions yet. Add one, then paint its dominion on the map — or generate a few at random.'));};
  window.onTerritoryChanged=()=>{S.factions.forEach(f=>{if(sub[f.id]&&sub[f.id]._u)sub[f.id]._u();});refreshCaps();};
  build();
@@ -955,7 +1010,7 @@ function tabRoutes(){const lst=h('div'),det=h('div');
 /* ---- Display tab ---- */
 function tabDisplay(){const t=(label,key)=>fCheck(label,S.show,key,draw);
  const loadFont=()=>{document.fonts.load(`700 20px "${S.opt.font}"`).then(draw);draw();};
- return[sec('Look',fSelect('Theme',S.opt,'theme',Object.entries(THEMES).map(([k,v])=>[k,v.label]),draw),fSelect('Map font',S.opt,'font',FONTS.map(f=>[f,f]),loadFont),fSlider('Label size',S.opt,'labelScale',.6,2.2,.05,draw),fSlider('System dot size',S.opt,'dotScale',.5,2.5,.05,draw),
+ return[sec('Look',fSelect('Theme',S.opt,'theme',Object.entries(THEMES).map(([k,v])=>[k,v.nm]),draw),fSelect('Map font',S.opt,'font',FONTS.map(f=>[f,f]),loadFont),fSlider('Label size',S.opt,'labelScale',.6,2.2,.05,draw),fSlider('System dot size',S.opt,'dotScale',.5,2.5,.05,draw),
    fSelect('Dot colour',S.opt,'dotMode',[['star','Star type'],['faction','Controlling faction'],['region','Region'],['pop','Inhabited']],draw)),
   sec('Names & titles',t('Galaxy title','title'),t('Tagline / quote','tagline'),t('Route legend','legend'),t('Scale bar','scale'),t('Credit line','credit'),t('Region name tags','regionLabels'),t('Sector names','sectorLabels'),t('System names','systemNames'),
    fSelect('System names shown',S.opt,'sysLabels',[['auto','All that fit'],['inhabited','Inhabited only'],['major','Capitals & major only'],['none','None']],draw),fSlider('Hide minor systems below importance',S.opt,'sysLabelMin',0,4,.1,draw),
@@ -1061,18 +1116,19 @@ function endPick(){TL.pick=null;$('#banner').style.display='none';cvs.className=
 
 /* ================= TOOLBAR ================= */
 function buildToolbar(){const tb=$('#toolbar');tb.innerHTML='';
- const T=(id,label,title)=>h('button',{class:'tb','data-tool':id,title,onclick:()=>{setTool(id);const want=['dsector','dsectorpoly'].includes(id)?'sectors':['msel','mselpoly'].includes(id)?null:'factions';if(want&&id!=='select'&&TAB!==want){TAB=want;buildRail();renderPanel();}}},label);
+ const T=(id,label,title,cap)=>h('button',{class:'tb tool','data-tool':id,title,onclick:()=>{setTool(id);const want=['dsector','dsectorpoly'].includes(id)?'sectors':['msel','mselpoly'].includes(id)?null:'factions';if(want&&id!=='select'&&TAB!==want){TAB=want;buildRail();renderPanel();}}},h('span',{class:'ti'},label),h('span',{class:'tc'},cap||''));
  const search=h('input',{type:'text',id:'search',placeholder:'Find system, sector, object…',autocomplete:'off'});const sg=h('div',{id:'sugg'});
  const go=(t,id)=>{sg.style.display='none';search.value='';if(t==='system'){const s=S.systems[id];select('system',id);flyTo(s.x,s.y,3.2);}else if(t==='sector'){const s=S.sectors[id];select('sector',id);flyTo(s.x,s.y,1.2);}else if(t==='object'){const o=S.objects.find(q=>q.id===id);select('object',id);flyTo(o.x,o.y,1.8);}else if(t==='faction'){const tt=D.terr[id];if(tt&&tt.lab)flyTo(tt.lab.cx,tt.lab.cy,1);}};
  const upd=()=>{const q=search.value.trim().toLowerCase();sg.innerHTML='';if(!q){sg.style.display='none';return;}const res=[];
   S.systems.forEach((s,i)=>{if(s.name.toLowerCase().includes(q))res.push(['system',i,s.name,'system']);});S.sectors.forEach((s,i)=>{if(s.name.toLowerCase().includes(q))res.push(['sector',i,s.name,'sector']);});S.objects.forEach(o=>{if(o.name.toLowerCase().includes(q))res.push(['object',o.id,o.name,OBJK[o.kind].label]);});S.factions.forEach(f=>{if(f.name.toLowerCase().includes(q))res.push(['faction',f.id,f.name,'faction']);});
   res.slice(0,9).forEach(r=>sg.append(h('div',{onclick:()=>go(r[0],r[1])},r[2],h('span',{class:'mut'},'  '+r[3]))));sg.style.display=res.length?'block':'none';sg._first=res[0];};
  search.addEventListener('input',upd);search.addEventListener('keydown',e=>{if(e.key==='Enter'&&sg._first)go(sg._first[0],sg._first[1]);e.stopPropagation();});search.addEventListener('blur',()=>setTimeout(()=>sg.style.display='none',180));
- tb.append(T('select','✋','Select / pan (V)'),T('brush','🖌','Brush (B)'),T('claim','🎯','Smart claim: draw an area, faction takes N connected systems (C)'),T('claimpoly','🎯⬠','Smart claim with polygon'),T('dsector','✏▦','Draw a new sector (lasso)'),T('dsectorpoly','⬠▦','Draw a new sector (polygon)'),T('msel','⬚','Multi-select systems: draw around them for bulk edits (M)'),T('mselpoly','⬠⬚','Multi-select with polygon'),T('lasso','➰','Lasso fill (L)'),T('polygon','⬠','Polygon fill (P)'),T('sector','▦','Whole sector (S)'),T('region','◎','Whole region (G)'),
+ tb.append(T('select','✥','Select / pan (V)','Pan'),h('span',{class:'sep'}),T('brush','✎','Brush (B)','Brush'),T('lasso','➰','Lasso fill (L)','Lasso'),T('polygon','⬠','Polygon fill (P)','Polygon'),T('sector','▦','Whole sector (S)','Sector'),T('region','◉','Whole region (G)','Region'),h('span',{class:'sep'}),
+  T('claim','◎','Smart claim: draw an area, faction takes N connected systems (C)','Claim'),T('claimpoly','◎','Smart claim with polygon','Claim ⬠'),h('span',{class:'sep'}),T('dsector','▦','Draw a new sector (lasso)','New sector'),T('dsectorpoly','▦','Draw a new sector (polygon)','Sector ⬠'),h('span',{class:'sep'}),T('msel','⬚','Multi-select systems: draw around them for bulk edits (M)','Select'),T('mselpoly','⬚','Multi-select with polygon','Select ⬠'),h('span',{class:'sep'}),
   h('button',{class:'tb','data-mode':'1',title:'Paint / erase (E)',onclick:()=>{TL.mode=TL.mode==='paint'?'erase':'paint';syncToolbar();draw();}},'Paint'),
   h('input',{type:'range',min:8,max:160,value:TL.brush,title:'Brush size',oninput:e=>{TL.brush=+e.target.value;draw();}}),h('span',{class:'sep'}),
   h('button',{class:'tb',title:'Undo (Ctrl+Z)',onclick:()=>{undoAny();}},'↶'),h('button',{class:'tb',title:'Redo',onclick:()=>{redoAny();}},'↷'),h('span',{class:'sep'}),
-  h('button',{class:'tb'+(S.show.sectorView?' on':''),id:'svbtn',title:'Show / hide sector view',onclick:e=>{S.show.sectorView=!S.show.sectorView;e.currentTarget.classList.toggle('on',S.show.sectorView);if(TAB==='display'||TAB==='sectors')renderPanel();draw();}},'▦ Sectors'),h('button',{class:'tb',title:'Fit galaxy',onclick:fitView},'⛶ Fit'),h('button',{class:'tb',onclick:()=>zoomBy(1.4)},'＋'),h('button',{class:'tb',onclick:()=>zoomBy(1/1.4)},'−'),h('span',{class:'sep'}),h('div',{style:'position:relative'},search,sg));
+  h('button',{class:'tb'+(S.show.sectorView?' on':''),id:'svbtn',title:'Show / hide sector view',onclick:e=>{S.show.sectorView=!S.show.sectorView;e.currentTarget.classList.toggle('on',S.show.sectorView);if(TAB==='display'||TAB==='sectors')renderPanel();draw();}},'▦ Sectors'),h('button',{class:'tb',title:'Fit galaxy',onclick:fitView},'⛶ Fit'),h('button',{class:'tb',onclick:()=>zoomBy(1.4)},'＋'),h('button',{class:'tb',onclick:()=>zoomBy(1/1.4)},'−'));const ps=$('#psearch');if(ps){ps.innerHTML='';ps.append(search,sg);}
  syncToolbar();}
 function zoomBy(f,cx,cy){cx=cx??cssW/2;cy=cy??cssH/2;const w=s2w(cx,cy);V.k=clamp(V.k*f,.14,60);V.x=w[0]-(cx-cssW/2)/V.k;V.y=w[1]-(cy-cssH/2)/V.k;draw();}
 
@@ -1626,7 +1682,7 @@ const reqText=r=>r.type==='claim'?`Claim ${(S.systems[r.sys]||{}).name||'?'}`:`$
 function tabNet(){const out=[];const c=NET.cfg;const copyBox=(val)=>{const ta=h('textarea',{readonly:true,rows:4,style:'width:100%;font:11px monospace;word-break:break-all'});ta.value=val;return h('div',null,ta,h('div',{class:'btns'},btn('Copy key',async()=>{try{await navigator.clipboard.writeText(val);toast('Key copied');}catch(e){ta.select();document.execCommand&&document.execCommand('copy');toast('Key selected — copy it');}},'sm pri'),btn('📱 Copy phone link',async()=>{const link='https://bogey2711-web.github.io/galaxy-forge/#'+val;try{await navigator.clipboard.writeText(link);toast('Phone link copied — it opens the phone version and signs in');}catch(e){toast(link,8000);}},'sm')));};
  if(NET.status)out.push(h('div',{class:'note',style:'border-color:#4cc2ff'},NET.status));
  if(!c){
-  const kt=h('textarea',{rows:3,placeholder:'GFK1.…',style:'width:100%;font:11px monospace'});
+  const kt=h('textarea',{rows:3,placeholder:'GFK2.…',style:'width:100%;font:11px monospace'});
   out.push(sec('Join a shared galaxy',h('div',{class:'note'},'Paste the galaxy key you were sent. It connects this app to the galaxy on its galaxy server and gives you the access that key carries.'),kt,h('div',{class:'btns'},btn('Join',()=>netRun('Joining',()=>netJoin(kt.value)),'pri'))));
   const rp=h('input',{type:'text',placeholder:'https://your-server.workers.dev'}),tk=h('input',{type:'password',placeholder:'Create password'});
   out.push(sec('Host this galaxy on your server',h('div',{class:'note'},'Stores this galaxy on your own galaxy server (setup steps are in the server folder of the repository). Keys you hand out contain only the galaxy’s address and a personal secret — never a storage password — and the server decides what each key may change.'),
@@ -1823,10 +1879,10 @@ if(MOB){
  body.mobile #toolbar{display:none!important}
  body.mobile #rail{position:fixed;left:0;right:0;bottom:0;height:56px;z-index:40;flex-direction:row;padding:0;border-right:0;border-top:1px solid var(--line);overflow:hidden}
  body.mobile #rail button{flex:1;border-left:0;border-top:3px solid transparent;padding:5px 0;font-size:10px}
- body.mobile #rail button.on{border-left-color:transparent;border-top-color:var(--acc)}
+ body.mobile #rail button.on{border-left-color:transparent;border-top-color:var(--acc);background:#111b2c}body.mobile #rail button.on::before{display:none}
  body.mobile #panel{position:fixed;left:0;right:0;bottom:56px;height:62vh;z-index:35;border:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;transform:translateY(110%);transition:transform .22s;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
  body.mobile.sheet-open #panel{transform:none}
- body.mobile #panel h2{display:none}
+ body.mobile #panel h2,body.mobile #psearch{display:none}
  body.mobile #inspector{position:fixed;left:8px;right:8px;top:auto;bottom:64px;width:auto;max-height:42vh;z-index:34;font-size:13px}
  body.mobile.sheet-open #inspector{display:none!important}
  body.mobile input,body.mobile select,body.mobile textarea{font-size:16px}
@@ -1843,7 +1899,7 @@ if(MOB){
  // keep the tab set short and thumb-friendly
  ALLTABS.splice(0,ALLTABS.length,['map','🗺','Map'],['msys','📍','Systems'],['fleets','⚔','Fleets'],['net','✉','Requests'],['gal','🌌','Galaxies'],['display','◐','View']);
  TABS.splice(0,TABS.length,...ALLTABS);TAB='msys';
- buildRail=function(){const r=$('#rail');r.innerHTML='';TABS.forEach(([id,ic,lb])=>r.append(h('button',{class:(id==='map'?!M.open:(M.open&&id===TAB))?'on':'',onclick:()=>{if(id==='map'){closeSheet();}else{TAB=id;openSheet();renderPanel();}buildRail();}},h('span',{class:'ic'},ic),lb)));};
+ buildRail=function(){const r=$('#rail');r.innerHTML='';TABS.forEach(([id,ic,lb])=>r.append(h('button',{class:(id==='map'?!M.open:(M.open&&id===TAB))?'on':'',onclick:()=>{if(id==='map'){closeSheet();}else{TAB=id;openSheet();renderPanel();}buildRail();}},h('span',{class:'ic',html:icoSvg(id==='net'?'inbox':id,ic)}),lb)));};
  const _rp=renderPanel;renderPanel=function(){if(TAB==='map')TAB='msys';_rp();};
  const _na=netApplyRole;netApplyRole=function(){const keep=netLocked()?['map','msys','gal','net','fleets','display']:null;TABS.splice(0,TABS.length,...ALLTABS.filter(t=>!keep||keep.includes(t[0])));
   document.body.classList.toggle('rolef',!!netLocked());buildRail();renderPanel();renderInspector();draw();topBar();gate();};
