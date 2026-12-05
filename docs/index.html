@@ -771,6 +771,7 @@ function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,
    if(!forced&&col.hit(b))continue;col.add(b);c.globalAlpha=s._reg<0?.65:1;txt(s.name,x0,v.y+fs*.32,T.label,T.outline,2.3);if(s._fcap&&sh.factionCaps){const fc=factionById(s._fcap),dd=getD(s),pl=fc&&dd.planets[fc.capP];if(fc){const cap=pl?planetName(s,pl):'Capital';c.font=`600 ${fs*.9}px ${fam}`;const cw=c.measureText(cap).width;txt(cap,x0,v.y+fs*1.35,mixHex(fc.color,'#ffffff',.35),T.outline,2.3);col.add([x0|0,(v.y+fs*.6)|0,(x0+cw)|0,(v.y+fs*1.6)|0]);}}c.globalAlpha=1;if(++n>900)break;}}
 
  if(sh.fleets&&sh.fleetNames)drawFleetNames(c,{col,txt,T,fam,ls,k,ex});
+ if(!ex&&window.drawNetPreview)drawNetPreview(c,{X,Y,k,ls,vw,vh});
  /* --- interactive overlays --- */
  if(!ex){HIT=HITL;
   const ring=(x,y,r,color,w)=>{c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.arc(x,y,r,0,TAU);c.stroke();};
@@ -1254,7 +1255,7 @@ const shipTypes=()=>S&&S.shipTypes&&S.shipTypes.length?S.shipTypes:SHIP_TYPES;
 const shipTypeName=k=>(shipTypes().find(t=>t[0]===k)||[0,k])[1];
 const ORD=['First','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth','Ninth','Tenth','Eleventh','Twelfth'];
 const FL={edit:null};let FLV=[];
-const fleetShips=f=>f.ships.reduce((a,s)=>a+(s.named?1:Math.max(1,s.count|0)),0);
+const fleetShips=f=>f.ships.reduce((a,s)=>a+(s.named?1:Math.max(1,Math.floor(+s.count)||1)),0);
 function newFleet(fid){const fc=factionById(fid);if(!fc){toast('Create a faction first');return null;}S.fleets=S.fleets||[];const n=S.fleets.filter(f=>f.faction===fid).length;
  let sys=fc.cap!=null&&S.systems[fc.cap]?fc.cap:S.systems.findIndex(s=>s._own===fid);if(sys<0)sys=0;
  const f={id:netLocked()?fid*1e6+1+(S.fleets||[]).reduce((m,q)=>Math.floor(q.id/1e6)===fid?Math.max(m,q.id-fid*1e6):m,0):S.nextId++,name:`${ORD[n%12]||'Another'} ${['Fleet','Strike Force','Battle Group','Task Force','Armada'][Math.floor(Math.random()*5)]}`,faction:fid,ships:[],status:'docked',dock:{sys,loc:'sys'},pos:null,route:null,patrol:null,showArea:true};S.fleets.push(f);return f;}
@@ -1291,8 +1292,8 @@ function tabFleets(){const list=h('div'),det=h('div');
  const refresh=()=>{buildList();buildDet();draw();saveSoon();};window.refreshFleetUI=()=>{buildList();buildDet();};
  const sn=i=>S.systems[i]?S.systems[i].name:'?';
  const buildList=()=>{list.innerHTML='';const fl=S.fleets||[];if(!fl.length)list.append(h('div',{class:'note'},'No fleets yet. Add one for the active faction.'));
-  S.factions.forEach(fc=>{if(netLocked()&&fc.id!==netFid())return;const mine=fl.filter(f=>f.faction===fc.id);if(!mine.length)return;list.append(h('div',{class:'mut',style:'margin:8px 0 3px;display:flex;align-items:center;gap:6px'},h('span',{style:`width:10px;height:10px;border-radius:3px;background:${fc.color};display:inline-block`}),fc.name,h('span',{style:'flex:1'}),mine.reduce((a,f)=>a+fleetShips(f),0)+' ships'));
-   mine.forEach(f=>list.append(h('div',{class:'item'+(FL.edit===f.id?' sel':''),onclick:()=>{FL.edit=f.id;select('fleet',f.id);}},h('span',null,({docked:'⚓',space:'✦',route:'➤'})[f.status]||''),h('span',{style:'flex:1;margin-left:6px'},f.name),h('span',{class:'meta'},fleetShips(f)+' ships'))));});};
+  S.factions.forEach(fc=>{if(netLocked()&&fc.id!==netFid())return;const mine=fl.filter(f=>f.faction===fc.id);if(!mine.length)return;list.append(h('div',{class:'mut',style:'margin:8px 0 3px;display:flex;align-items:center;gap:6px'},h('span',{style:`width:10px;height:10px;border-radius:3px;background:${fc.color};display:inline-block`}),fc.name,h('span',{style:'flex:1'}),mine.reduce((a,f)=>a+fleetShips(f),0).toLocaleString()+' ships'));
+   mine.forEach(f=>list.append(h('div',{class:'item'+(FL.edit===f.id?' sel':''),onclick:()=>{FL.edit=f.id;select('fleet',f.id);}},h('span',null,({docked:'⚓',space:'✦',route:'➤'})[f.status]||''),h('span',{style:'flex:1;margin-left:6px'},f.name),h('span',{class:'meta'},fleetShips(f).toLocaleString()+' ships'))));});};
  const typeSel=(obj,key)=>h('select',{onchange:e=>{obj[key]=e.target.value;refresh();}},shipTypes().map(([v,t])=>h('option',{value:v,selected:obj[key]===v},t)));
  const clsCell=(s,f)=>{const fc=factionById(f.faction),cl=(fc&&fc.classes)||[];
   if(netLocked())return h('select',{style:'width:96px',onchange:e=>{const c=cl.find(x=>x.name===e.target.value);s.cls=e.target.value;if(c)s.type=c.type;refresh();}},h('option',{value:''},'— class —'),cl.map(c=>h('option',{value:c.name,selected:s.cls===c.name},c.name)));
@@ -1532,7 +1533,7 @@ function claimSystemsFor(fid,idx){const f=factionById(fid);if(!f)return;const sy
  dirtyAll();scheduleTerr(true);recomputeOwnership();for(const si of sel)if(sy[si]._own!==fid)sy[si].ov=fid;recomputeOwnership();}
 /* ---- merging a faction's signed edits into the world ---- */
 const cleanShips=(ships,fc,strict)=>{const types=new Set(shipTypes().map(t=>t[0])),cl=new Set(((fc&&fc.classes)||[]).map(c=>c.name));
- return(Array.isArray(ships)?ships:[]).slice(0,80).filter(x=>x&&types.has(x.type)).map(x=>({named:!!x.named,name:String(x.name||'').slice(0,60),type:x.type,cls:(!strict||cl.has(x.cls))?String(x.cls||'').slice(0,40):'',count:Math.max(1,Math.min(999,x.count|0||1))}));};
+ return(Array.isArray(ships)?ships:[]).slice(0,80).filter(x=>x&&types.has(x.type)).map(x=>({named:!!x.named,name:String(x.name||'').slice(0,60),type:x.type,cls:(!strict||cl.has(x.cls))?String(x.cls||'').slice(0,40):'',count:Math.max(1,Math.min(1e9,Math.floor(+x.count)||1))}));};
 function mergePkg(fid,pk,wts){const fc=factionById(fid);if(!fc||!pk)return;const types=new Set(shipTypes().map(t=>t[0]));
  if(Array.isArray(pk.classes)&&(pk.cts||0)>wts)fc.classes=pk.classes.filter(x=>x&&typeof x.name==='string'&&x.name.trim()&&types.has(x.type)).slice(0,60).map(x=>({name:x.name.slice(0,40),type:x.type,note:String(x.note||'').slice(0,200)}));
  for(const[i,e]of Object.entries(pk.sys||{})){const s=S.systems[+i];if(!s||s._own!==fid||!e||!(e.ts>wts))continue;if(typeof e.name==='string'&&e.name.trim())s.name=e.name.slice(0,60);
@@ -1578,11 +1579,48 @@ async function netHost(url,pw){url=url.trim().replace(/\/$/,'');if(!/^https:\/\/
  const r=await fetch(url+'/new',{method:'POST',headers:{'Content-Type':'application/json','X-Create-Password':pw},body:JSON.stringify({meta:buildMeta(),world:JSON.parse(serialize())})});let j=null;try{j=await r.json();}catch(e){}if(!r.ok)throw new Error((j&&j.error)||'Server error '+r.status);
  NET.cfg={u:url,g:j.gid,s:j.secret,k:'c',f:null};NET.rev=j.rev;NET.pk={};NET.issued=[];NET.last=Date.now();saveNetCfg();libTouchOnline();startNetTimer();netApplyRole();toast('Galaxy stored on your server — now create keys to share it');}
 async function netJoin(str){const k=parseKey(str);NET.cfg=k;NET.rev=0;try{await netPull();}catch(e){NET.cfg=null;netApplyRole();throw e;}libTouchOnline();startNetTimer();toast(NET.cfg.k==='c'?'Joined as a celestial':'Joined as '+((factionById(NET.cfg.f)||{}).name||'a faction'));}
-function netLeave(){NET.newKey=null;if(!confirm('Disconnect from this shared galaxy? The local copy stays, but it will stop syncing.'))return;NET.cfg=null;NET.reqs=[];clearInterval(NET.timer);saveNetCfg();netApplyRole();}
+function netLeave(){NET.newKey=null;NET.prev=null;if(!confirm('Disconnect from this shared galaxy? The local copy stays, but it will stop syncing.'))return;NET.cfg=null;NET.reqs=[];clearInterval(NET.timer);saveNetCfg();netApplyRole();}
 async function netMakeKey(kind,fid){const c=NET.cfg;if(NET.dirty)await netPushWorld();const r=await api(c,'POST','/keys',kind==='c'?{role:'c'}:{role:'f',fid});if(kind==='f'&&!NET.issued.includes(fid))NET.issued.push(fid);return mkKeyStr({u:c.u,g:c.g,s:r.secret});}
 function startNetTimer(){clearInterval(NET.timer);NET.timer=setInterval(()=>{if(!NET.cfg||NET.busy||document.hidden)return;if(NET.dirty)return;netRun('Syncing',netPull);},90000);}
 function netInit(){let t=null;try{t=localStorage.getItem('galaxyforge.net');}catch(e){}if(!t)return;try{NET.cfg=JSON.parse(t);}catch(e){return;}netApplyRole();startNetTimer();netRun('Syncing',netPull);}
 /* ---- UI ---- */
+const lnk=(txt,fn,title)=>h('a',{href:'#',title:title||'Show on the map',style:'color:#7fd0ff;text-decoration:underline dotted;cursor:pointer',onclick:e=>{e.preventDefault();e.stopPropagation();fn();}},txt);
+const goSys=i=>{const s=S.systems[i];if(!s)return;select('system',i);flyTo(s.x,s.y,2.2);if(window.__MOBILE)closeSheet();};
+const goFleet=id=>{const f=(S.fleets||[]).find(q=>q.id===id);if(!f)return;const P=fleetPos(f);select('fleet',id);flyTo(P.x,P.y,2.4);if(window.__MOBILE)closeSheet();};
+const sysLnk=i=>S.systems[i]?lnk(S.systems[i].name,()=>goSys(i)):'?';
+const fleetLnk=id=>{const f=(S.fleets||[]).find(q=>q.id===id);return f?lnk(f.name,()=>goFleet(id),'Fly to this fleet'):'a fleet';};
+const fleetFrom=f=>f.dock&&f.dock.sys!=null?f.dock.sys:(f.route?f.route.to:null);
+function reqLine(r){if(r.type==='claim'){const fl=fleetsAt(r.fid,r.sys);return['Claim ',sysLnk(r.sys),...(fl.length?[' — backed by ',...fl.flatMap((f,i)=>i?[', ',fleetLnk(f.id)]:[fleetLnk(f.id)])]:[])];}
+ const f=(S.fleets||[]).find(q=>q.id===r.fleet),from=f?fleetFrom(f):null;
+ return[r.mode==='travel'?'Send ':'Move ',fleetLnk(r.fleet),...(from!=null?[' from ',sysLnk(from)]:[]),r.mode==='travel'?' towards ':' to ',sysLnk(r.to)];}
+const reqErr=r=>{if(r.type==='claim')return claimCheck(r.fid,r.sys);const f=(S.fleets||[]).find(q=>q.id===r.fleet);if(!f||f.faction!==r.fid)return'that fleet no longer exists';if(!S.systems[r.to])return'bad destination';return null;};
+/* what approving would do, in words */
+function effectLine(r){const fc=factionById(r.fid),fn=fc?fc.name:'the faction';
+ if(r.type==='claim'){const s=S.systems[r.sys],o=s&&s._own?ownerName(s._own):'nobody';return[sysLnk(r.sys),` changes hands from ${o} to ${fn}; the territory around it is redrawn (+1 system for ${fn}).`];}
+ const f=(S.fleets||[]).find(q=>q.id===r.fleet),from=f?fleetFrom(f):null;
+ return[fleetLnk(r.fleet),r.mode==='travel'?[' leaves ',from!=null?sysLnk(from):'its position',' and starts travelling to ',sysLnk(r.to),' (0% of the way; you can adjust it in the Fleets tab).']:[' moves from ',from!=null?sysLnk(from):'its position',' and docks at ',sysLnk(r.to),'.']].flat();}
+function previewPoints(){const pts=[];for(const r of(NET.prev?NET.prev.reqs:[])){if(r.type==='claim'){const s=S.systems[r.sys];if(s)pts.push([s.x,s.y]);}else{const f=(S.fleets||[]).find(q=>q.id===r.fleet),s=S.systems[r.to];if(f){const P=fleetPos(f);pts.push([P.x,P.y]);}if(s)pts.push([s.x,s.y]);}}return pts;}
+function previewFit(){const p=previewPoints();if(!p.length)return;if(window.__MOBILE)closeSheet();
+ const xs=p.map(a=>a[0]),ys=p.map(a=>a[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);V.x=(x0+x1)/2;V.y=(y0+y1)/2;
+ V.k=p.length>1?clamp(Math.min(cssW*.7/Math.max(60,x1-x0),cssH*.7/Math.max(60,y1-y0)),.5,3):Math.max(V.k,2.2);draw();}
+function previewCard(){const pv=NET.prev,ok=pv.ok,bad=pv.reqs.filter(reqErr),good=pv.reqs.filter(r=>!reqErr(r));const names=[...new Set(pv.reqs.map(r=>(factionById(r.fid)||{}).name||'?'))];
+ const lines=ok?good.slice(0,8).map(r=>h('div',{style:'margin:4px 0'},'• ',...effectLine(r))):[h('div',{class:'note'},'Nothing changes in the galaxy. '+names.join(', ')+' will see the request as denied.')];
+ const note=h('input',{type:'text',placeholder:'Reason to show the player (optional)',value:NET.prevNote||'',oninput:e=>{NET.prevNote=e.target.value;}});
+ return h('div',{style:`border:1px solid ${ok?'#6be3a0':'#ff6b7a'};border-radius:10px;padding:8px 10px;margin:8px 0;background:#0c1322`},
+  h('b',null,`${ok?'✓ Approve':'✕ Deny'} ${pv.reqs.length} request${pv.reqs.length>1?'s':''} — preview`),
+  ...(ok&&good.length>8?[h('div',{class:'note'},`…and ${good.length-8} more`)]:[]),...lines,
+  ...(ok&&bad.length?[h('div',{class:'note',style:'color:#ffb3b3'},`⚠ ${bad.length} can’t be applied right now and will stay pending: `+bad.slice(0,3).map(r=>reqErr(r)).join('; '))]:[]),
+  ok?null:note,
+  h('div',{class:'btns'},btn(ok?'Confirm approve':'Confirm deny',()=>{const list=pv.reqs,n=NET.prevNote||'';NET.prev=null;draw();netRun(ok?'Approving':'Denying',()=>netDecideMany(list,ok,n));},'sm '+(ok?'pri':'dng')),btn('Cancel',()=>{NET.prev=null;draw();renderPanel();},'sm'),btn('🔍 Show on map',previewFit,'sm')));}
+function drawNetPreview(c,E){const pv=NET.prev;if(!pv||!NET.cfg)return;const{X,Y,ls}=E;c.save();c.lineWidth=3.2;c.shadowColor="rgba(0,0,0,.9)";c.shadowBlur=4;c.font=`600 ${11*ls}px system-ui,sans-serif`;
+ for(const r of pv.reqs){const fc=factionById(r.fid),col=pv.ok?(fc?fc.color:'#6be3a0'):'#ff6b7a',bad=!!reqErr(r);c.strokeStyle=bad?'#888':col;c.fillStyle=bad?'#888':col;
+  if(r.type==='claim'){const s=S.systems[r.sys];if(!s)continue;const x=X(s.x),y=Y(s.y);c.setLineDash([5,4]);c.beginPath();c.arc(x,y,16*ls,0,TAU);c.stroke();c.setLineDash([]);c.globalAlpha=.18;c.beginPath();c.arc(x,y,16*ls,0,TAU);c.fill();c.globalAlpha=1;c.textAlign='center';c.fillText(pv.ok?'+ claim':'✕',x,y-20*ls);}
+  else{const f=(S.fleets||[]).find(q=>q.id===r.fleet),s=S.systems[r.to];if(!f||!s)continue;const P=fleetPos(f),a=[X(P.x),Y(P.y)],b=[X(s.x),Y(s.y)];
+   c.setLineDash([7,5]);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();c.setLineDash([]);
+   const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);c.save();c.translate(b[0],b[1]);c.rotate(ang);c.beginPath();c.moveTo(-6*ls,-5*ls);c.lineTo(2*ls,0);c.lineTo(-6*ls,5*ls);c.stroke();c.restore();
+   c.beginPath();c.arc(b[0],b[1],13*ls,0,TAU);c.stroke();c.textAlign='center';c.fillText(pv.ok?(r.mode==='travel'?'en route':'ghost'):'✕',b[0],b[1]-17*ls);
+   c.globalAlpha=.9;c.beginPath();c.arc(a[0],a[1],8*ls,0,TAU);c.stroke();c.globalAlpha=1;}}
+ c.restore();}
 const reqText=r=>r.type==='claim'?`Claim ${(S.systems[r.sys]||{}).name||'?'}`:`${r.mode==='travel'?'Send':'Move'} ${(((S.fleets||[]).find(f=>f.id===r.fleet))||{}).name||'a fleet'} ${r.mode==='travel'?'towards':'to'} ${(S.systems[r.to]||{}).name||'?'}`;
 function tabNet(){const out=[];const c=NET.cfg;const copyBox=(val)=>{const ta=h('textarea',{readonly:true,rows:4,style:'width:100%;font:11px monospace;word-break:break-all'});ta.value=val;return h('div',null,ta,h('div',{class:'btns'},btn('Copy key',async()=>{try{await navigator.clipboard.writeText(val);toast('Key copied');}catch(e){ta.select();document.execCommand&&document.execCommand('copy');toast('Key selected — copy it');}},'sm pri'),btn('📱 Copy phone link',async()=>{const link='https://bogey2711-web.github.io/galaxy-forge/#'+val;try{await navigator.clipboard.writeText(link);toast('Phone link copied — it opens the phone version and signs in');}catch(e){toast(link,8000);}},'sm')));};
  if(NET.status)out.push(h('div',{class:'note',style:'border-color:#4cc2ff'},NET.status));
@@ -1605,19 +1643,19 @@ function tabNet(){const out=[];const c=NET.cfg;const copyBox=(val)=>{const ta=h(
    h('div',{class:'btns'},btn('✦ Celestial key',()=>netRun('Creating key',async()=>{NET.newKey={label:'a celestial',key:await netMakeKey('c')};}),'sm')),
    h('div',{class:'row'},fsel,btn('⚑ Faction key',()=>netRun('Creating key',async()=>{const fid=+fsel.value;if(NET.dirty&&!confirm('Making a faction key also publishes your unpublished changes. Continue?'))return;NET.newKey={label:(factionById(fid)||{}).name||'a faction',key:await netMakeKey('f',fid)};}),'sm')),keyOut,
    h('div',{class:'note'},'Keys issued: '+(S.factions.filter(f=>NET.issued.includes(f.id)).map(f=>f.name).join(', ')||'no faction keys yet'))));
-  const pend=NET.reqs.filter(r=>r._pending);const ask=()=>prompt('Reason to show the player (optional)')||'';
-  const bulk=(list,ok,label)=>{if(!list.length)return;if(!ok){const n=ask();return netRun('Denying',()=>netDecideMany(list,false,n));}if(confirm(`Approve ${list.length} request(s)${label?' — '+label:''}?`))netRun('Approving',()=>netDecideMany(list,true));};
+  const pend=NET.reqs.filter(r=>r._pending);
+  const bulk=(list,ok)=>{if(!list.length)return;NET.prev={reqs:list,ok};NET.prevNote='';renderPanel();previewFit();draw();};
   const ACT=[['claim','claims'],['move','moves']];
-  const one=r=>{const fcn=factionById(r.fid);const err=r.type==='claim'?claimCheck(r.fid,r.sys):null;
-   return h('div',{class:'item',style:'display:block'},h('div',null,reqText(r)),
-    r.type==='claim'?h('div',{class:'note'},(S.systems[r.sys]&&S.systems[r.sys]._own?'Currently held by '+ownerName(S.systems[r.sys]._own)+'. ':'Unclaimed. ')+(err?'⚠ '+err:'✓ adjacent, fleet present')):null,
+  const one=r=>{const err=reqErr(r);
+   return h('div',{class:'item',style:'display:block'},h('div',null,...reqLine(r)),
+    r.type==='claim'?h('div',{class:'note'},(S.systems[r.sys]&&S.systems[r.sys]._own?'Currently held by '+ownerName(S.systems[r.sys]._own)+'. ':'Unclaimed. ')+(err?'⚠ '+err:'✓ adjacent, fleet present')):(err?h('div',{class:'note'},'⚠ '+err):null),
     r.note?h('div',{class:'note'},'“'+r.note+'”'):null,
-    h('div',{class:'btns'},btn('Approve',()=>netRun('Approving',()=>netDecideMany([r],true)),'sm pri'),btn('Deny',()=>bulk([r],false),'sm dng'),btn('⌖',()=>{const s=S.systems[r.sys!=null?r.sys:r.to];if(s)flyTo(s.x,s.y,2);},'sm')));};
+    h('div',{class:'btns'},btn('Approve…',()=>bulk([r],true),'sm pri'),btn('Deny…',()=>bulk([r],false),'sm dng')));};
   const allBar=pend.length?[h('div',{class:'btns'},btn(`✓ Approve all (${pend.length})`,()=>bulk(pend,true,'everything'),'sm pri'),btn(`✕ Deny all (${pend.length})`,()=>bulk(pend,false),'sm dng')),
    ...ACT.map(([t,lb])=>{const l=pend.filter(r=>r.type===t);return l.length?h('div',{class:'btns'},btn(`✓ All ${lb} (${l.length})`,()=>bulk(l,true,'all '+lb),'sm'),btn(`✕ All ${lb} (${l.length})`,()=>bulk(l,false),'sm dng')):null;})]:[];
   NET.open=NET.open||new Set();
   const groups=S.factions.map(f=>[f,pend.filter(r=>r.fid===f.id)]).filter(g=>g[1].length);
-  out.push(sec(`Requests (${pend.length})`,...(pend.length?[...allBar,...groups.map(([f,list])=>{const open=NET.open.has(f.id);
+  out.push(sec(`Requests (${pend.length})`,...(NET.prev?[previewCard()]:[]),...(pend.length?[...allBar,...groups.map(([f,list])=>{const open=NET.open.has(f.id);
    return h('div',{style:`border:1px solid ${f.color};border-radius:8px;margin:8px 0;padding:6px 8px`},
     h('div',{class:'row',style:'cursor:pointer',onclick:()=>{open?NET.open.delete(f.id):NET.open.add(f.id);renderPanel();}},h('span',null,open?'▾':'▸'),h('b',{style:`color:${f.color};flex:1`},f.name),h('span',{class:'meta'},list.length+' request'+(list.length>1?'s':''))),
     h('div',{class:'btns'},btn('✓ All',()=>bulk(list,true,f.name),'sm pri'),btn('✕ All',()=>bulk(list,false),'sm dng'),

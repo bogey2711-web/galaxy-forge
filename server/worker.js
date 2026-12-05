@@ -10,7 +10,7 @@ const gj=async(kv,k)=>{const t=await kv.get(k);return t?JSON.parse(t):null;};
 const pj=(kv,k,v)=>kv.put(k,JSON.stringify(v));
 async function auth(env,gid,req){const h=req.headers.get('authorization')||'';const sec=h.startsWith('Bearer ')?h.slice(7):'';if(!sec)return null;const keys=await gj(env.GALAXY,`g:${gid}:keys`);if(!keys)return null;return keys[await sha(sec)]||null;}
 const str=(x,n)=>String(x==null?'':x).slice(0,n);
-function cleanShips(ships,types,classes){return(Array.isArray(ships)?ships:[]).slice(0,80).filter(x=>x&&types.has(x.type)).map(x=>({named:!!x.named,name:str(x.name,60),type:x.type,cls:classes.has(x.cls)?str(x.cls,40):'',count:Math.max(1,Math.min(999,x.count|0||1))}));}
+function cleanShips(ships,types,classes){return(Array.isArray(ships)?ships:[]).slice(0,80).filter(x=>x&&types.has(x.type)).map(x=>({named:!!x.named,name:str(x.name,60),type:x.type,cls:classes.has(x.cls)?str(x.cls,40):'',count:Math.max(1,Math.min(1e9,Math.floor(+x.count)||1))}));}
 export default{async fetch(req,env){
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:CORS});
  const u=new URL(req.url),p=u.pathname.split('/').filter(Boolean),kv=env.GALAXY;
