@@ -47,19 +47,20 @@ function mergePkg(fid,pk,wts){const fc=factionById(fid);if(!fc||!pk)return;const
  for(const e of pk.fleets||[]){if(!e||!(e.ts>wts))continue;let f=S.fleets.find(q=>q.id===e.id);
   if(f){if(f.faction!==fid)continue;}
   else{if(Math.floor(e.id/1e6)!==fid)continue;const ds=e.dock&&e.dock.sys;if(!S.systems[ds]||S.systems[ds]._own!==fid)continue;f={id:e.id,name:'Fleet',faction:fid,ships:[],status:'docked',dock:{sys:ds,loc:'sys'},pos:null,route:null,patrol:null,showArea:true};S.fleets.push(f);}
-  if(typeof e.name==='string'&&e.name.trim())f.name=e.name.slice(0,60);f.ships=cleanShips(e.ships,fc,true);}}
+  if(typeof e.name==='string'&&e.name.trim())f.name=e.name.slice(0,60);f.ships=cleanShips(e.ships,fc,true);}
+ for(const d of pk.deleted||[]){if(d&&d.ts>wts)S.fleets=S.fleets.filter(f=>!(f.id===d.id&&f.faction===fid));}}
 /* ---- pull / push ---- */
 const buildMeta=()=>({own:S.systems.map(s=>s._own||0),adj:D.adj.map(a=>a.map(e=>e.j)),fleets:(S.fleets||[]).map(f=>({id:f.id,f:f.faction,st:f.status,sys:f.dock?f.dock.sys:null})),types:shipTypes().map(t=>t[0]),factions:S.factions.map(f=>f.id)});
 async function netPull(){const c=NET.cfg;const o=await api(c,'GET','');c.k=o.role;c.f=o.fid;NET.quiet=true;try{const keepShow=S&&S.show,v={x:V.x,y:V.y,k:V.k};
   if(!loadProject(typeof o.world==='string'?o.world:JSON.stringify(o.world),true))throw new Error('The galaxy could not be loaded');
   if(keepShow)S.show=Object.assign(S.show,keepShow);V.x=v.x;V.y=v.y;V.k=v.k;
-  NET.rev=o.rev;NET.wts=o.ts;NET.pk=o.pk||{};NET.issued=o.issued||[];
+  NET.rev=o.rev;NET.wts=o.ts;NET.pk=o.pk||{};NET.del=new Set(((NET.pk[o.fid]||{}).deleted||[]).map(d=>d.id));NET.issued=o.issued||[];
   for(const[fid,pk]of Object.entries(NET.pk))mergePkg(+fid,pk,NET.wts);
   recomputeOwnership();NET.reqs=(o.reqs||[]).sort((a,b)=>b.ts-a.ts);NET.decs=o.decs||{};NET.dirty=false;NET.last=Date.now();SEL=null;}finally{NET.quiet=false;}
  saveNetCfg();libTouchOnline();netApplyRole();}
 async function netPushWorld(){const c=NET.cfg;if(!c||c.k!=='c')throw new Error('Only a celestial key can publish the galaxy');
  const r=await api(c,'PUT','/world',{baseRev:NET.rev,meta:buildMeta(),world:JSON.parse(serialize())});NET.rev=r.rev;NET.wts=r.ts;NET.dirty=false;NET.last=Date.now();}
-async function netPushFaction(){const c=NET.cfg;if(!netLocked())return;const fid=c.f,fc=factionById(fid);const pk={sys:{},fleets:[],classes:(fc&&fc.classes)||[]};
+async function netPushFaction(){const c=NET.cfg;if(!netLocked())return;const fid=c.f,fc=factionById(fid);const pk={sys:{},fleets:[],classes:(fc&&fc.classes)||[],deleted:[...(NET.del||[])]};
  S.systems.forEach((s,i)=>{if(s._own!==fid)return;const e={name:s.name};if(s.d)e.d=s.d;pk.sys[i]=e;});
  (S.fleets||[]).filter(f=>f.faction===fid).forEach(f=>pk.fleets.push({id:f.id,name:f.name,ships:f.ships,dock:{sys:f.dock&&f.dock.sys}}));
  const r=await api(c,'PUT','/faction',pk);NET.pk[fid]=r.pk;NET.dirty=false;NET.last=Date.now();if(r.dropped)toast(r.dropped+' change(s) were refused by the server',4500);}
