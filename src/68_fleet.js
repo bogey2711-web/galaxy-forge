@@ -8,7 +8,7 @@ const FL={edit:null};let FLV=[];
 const fleetShips=f=>f.ships.reduce((a,s)=>a+(s.named?1:Math.max(1,Math.floor(+s.count)||1)),0);
 function newFleet(fid){const fc=factionById(fid);if(!fc){toast('Create a faction first');return null;}S.fleets=S.fleets||[];const n=S.fleets.filter(f=>f.faction===fid).length;
  let sys=fc.cap!=null&&S.systems[fc.cap]?fc.cap:S.systems.findIndex(s=>s._own===fid);if(sys<0)sys=0;
- const f={id:netLocked()?fid*1e6+1+[...(S.fleets||[]).map(q=>q.id),...(NET.del||[])].reduce((m,id)=>Math.floor(id/1e6)===fid?Math.max(m,id-fid*1e6):m,0):S.nextId++,name:`${ORD[n%12]||'Another'} ${['Fleet','Strike Force','Battle Group','Task Force','Armada'][Math.floor(Math.random()*5)]}`,faction:fid,ships:[],status:'docked',dock:{sys,loc:'sys'},pos:null,route:null,patrol:null,showArea:true};S.fleets.push(f);return f;}
+ const f={id:netLocked()?(()=>{const used=new Set([...(S.fleets||[]).map(q=>q.id),...(NET.del||[])]);let id;do{id=fid*1e6+1000+Math.floor(Math.random()*998000);}while(used.has(id));return id;})():S.nextId++,name:`${ORD[n%12]||'Another'} ${['Fleet','Strike Force','Battle Group','Task Force','Armada'][Math.floor(Math.random()*5)]}`,faction:fid,ships:[],status:'docked',dock:{sys,loc:'sys'},pos:null,route:null,patrol:null,showArea:true};S.fleets.push(f);return f;}
 function fleetPath(f){const R=f.route;if(!R)return null;const key=R.mode+'|'+R.rid+'|'+R.from+'|'+R.to;if(f._pk===key&&f._path)return f._path;let p=null;
  if(R.mode==='trade'){const rt=S.routes.find(r=>r.id===R.rid);if(rt)p=routePath(rt);}else if(S.systems[R.from]&&S.systems[R.to])p=dijkstra(R.from,R.to,1,0,S.opt.routeHop||0);
  f._pk=key;f._path=p;return p;}

@@ -864,7 +864,7 @@ function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,
 }
 const s2w=(sx,sy)=>[(sx-cssW/2)/V.k+V.x,(sy-cssH/2)/V.k+V.y];
 const w2s=(x,y)=>[(x-V.x)*V.k+cssW/2,(y-V.y)*V.k+cssH/2];
-let needDraw=false;function draw(){if(needDraw)return;needDraw=true;requestAnimationFrame(()=>{needDraw=false;if(S){render(ctx,cssW,cssH,V,dpr,{});saveSoon();}});}
+let needDraw=false;function draw(){if(needDraw)return;needDraw=true;requestAnimationFrame(()=>{needDraw=false;if(S){render(ctx,cssW,cssH,V,dpr,{});NET.view=1;saveSoon();NET.view=0;}});}
 
 /* ================= DOM HELPERS ================= */
 const cvs=$('#map'),ctx=cvs.getContext('2d');
@@ -1316,7 +1316,7 @@ const FL={edit:null};let FLV=[];
 const fleetShips=f=>f.ships.reduce((a,s)=>a+(s.named?1:Math.max(1,Math.floor(+s.count)||1)),0);
 function newFleet(fid){const fc=factionById(fid);if(!fc){toast('Create a faction first');return null;}S.fleets=S.fleets||[];const n=S.fleets.filter(f=>f.faction===fid).length;
  let sys=fc.cap!=null&&S.systems[fc.cap]?fc.cap:S.systems.findIndex(s=>s._own===fid);if(sys<0)sys=0;
- const f={id:netLocked()?fid*1e6+1+[...(S.fleets||[]).map(q=>q.id),...(NET.del||[])].reduce((m,id)=>Math.floor(id/1e6)===fid?Math.max(m,id-fid*1e6):m,0):S.nextId++,name:`${ORD[n%12]||'Another'} ${['Fleet','Strike Force','Battle Group','Task Force','Armada'][Math.floor(Math.random()*5)]}`,faction:fid,ships:[],status:'docked',dock:{sys,loc:'sys'},pos:null,route:null,patrol:null,showArea:true};S.fleets.push(f);return f;}
+ const f={id:netLocked()?(()=>{const used=new Set([...(S.fleets||[]).map(q=>q.id),...(NET.del||[])]);let id;do{id=fid*1e6+1000+Math.floor(Math.random()*998000);}while(used.has(id));return id;})():S.nextId++,name:`${ORD[n%12]||'Another'} ${['Fleet','Strike Force','Battle Group','Task Force','Armada'][Math.floor(Math.random()*5)]}`,faction:fid,ships:[],status:'docked',dock:{sys,loc:'sys'},pos:null,route:null,patrol:null,showArea:true};S.fleets.push(f);return f;}
 function fleetPath(f){const R=f.route;if(!R)return null;const key=R.mode+'|'+R.rid+'|'+R.from+'|'+R.to;if(f._pk===key&&f._path)return f._path;let p=null;
  if(R.mode==='trade'){const rt=S.routes.find(r=>r.id===R.rid);if(rt)p=routePath(rt);}else if(S.systems[R.from]&&S.systems[R.to])p=dijkstra(R.from,R.to,1,0,S.opt.routeHop||0);
  f._pk=key;f._path=p;return p;}
@@ -1600,32 +1600,59 @@ function claimSystemsFor(fid,idx){const f=factionById(fid);if(!f)return;const sy
 /* ---- merging a faction's signed edits into the world ---- */
 const cleanShips=(ships,fc,strict)=>{const types=new Set(shipTypes().map(t=>t[0])),cl=new Set(((fc&&fc.classes)||[]).map(c=>c.name));
  return(Array.isArray(ships)?ships:[]).slice(0,80).filter(x=>x&&types.has(x.type)).map(x=>({named:!!x.named,name:String(x.name||'').slice(0,60),type:x.type,cls:(!strict||cl.has(x.cls))?String(x.cls||'').slice(0,40):'',count:Math.max(1,Math.min(1e9,Math.floor(+x.count)||1))}));};
-function mergePkg(fid,pk,wts){const fc=factionById(fid);if(!fc||!pk)return;const types=new Set(shipTypes().map(t=>t[0]));
- if(Array.isArray(pk.classes)&&(pk.cts||0)>wts)fc.classes=pk.classes.filter(x=>x&&typeof x.name==='string'&&x.name.trim()&&types.has(x.type)).slice(0,60).map(x=>({name:x.name.slice(0,40),type:x.type,note:String(x.note||'').slice(0,200)}));
- for(const[i,e]of Object.entries(pk.sys||{})){const s=S.systems[+i];if(!s||s._own!==fid||!e||!(e.ts>wts))continue;if(typeof e.name==='string'&&e.name.trim())s.name=e.name.slice(0,60);
+const cmpE=e=>{const x=Object.assign({},e);delete x.ts;return JSON.stringify(x);};
+const hs=str=>{let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
+const sysEntry=s=>{const e={name:s.name};if(s.d)e.d=s.d;return e;};
+const fleetEntry=f=>({id:f.id,name:f.name,ships:f.ships,dock:{sys:f.dock&&f.dock.sys}});
+/* "applied" records which version of each faction edit is already inside the published world, so newer edits are never mistaken for old ones */
+function bake(a,pk){a=a||{};a.sys=a.sys||{};a.fleets=a.fleets||{};a.del=a.del||{};
+ for(const[i,e]of Object.entries(pk.sys||{}))a.sys[i]=Math.max(a.sys[i]||0,e.ts||0);for(const e of pk.fleets||[])a.fleets[e.id]=Math.max(a.fleets[e.id]||0,e.ts||0);
+ for(const d of pk.deleted||[])a.del[d.id]=Math.max(a.del[d.id]||0,d.ts||0);a.cts=Math.max(a.cts||0,pk.cts||0);return a;}
+function mergePkg(fid,pk,ap){const fc=factionById(fid);if(!fc||!pk)return;ap=ap||{};const th=ap.th||0,as=ap.sys||{},af=ap.fleets||{},ad=ap.del||{};const types=new Set(shipTypes().map(t=>t[0]));
+ if(Array.isArray(pk.classes)&&(pk.cts||0)>Math.max(th,ap.cts||0))fc.classes=pk.classes.filter(x=>x&&typeof x.name==='string'&&x.name.trim()&&types.has(x.type)).slice(0,60).map(x=>({name:x.name.slice(0,40),type:x.type,note:String(x.note||'').slice(0,200)}));
+ for(const[i,e]of Object.entries(pk.sys||{})){const s=S.systems[+i];if(!s||s._own!==fid||!e||!(e.ts>Math.max(th,as[i]||0)))continue;if(typeof e.name==='string'&&e.name.trim())s.name=e.name.slice(0,60);
   if(e.d&&typeof e.d==='object'&&Array.isArray(e.d.stars)&&Array.isArray(e.d.planets)){s.d=e.d;delete s._d;}}
  S.fleets=S.fleets||[];
- for(const e of pk.fleets||[]){if(!e||!(e.ts>wts))continue;let f=S.fleets.find(q=>q.id===e.id);
+ for(const e of pk.fleets||[]){if(!e||!(e.ts>Math.max(th,af[e.id]||0)))continue;let f=S.fleets.find(q=>q.id===e.id);
   if(f){if(f.faction!==fid)continue;}
   else{if(Math.floor(e.id/1e6)!==fid)continue;const ds=e.dock&&e.dock.sys;if(!S.systems[ds]||S.systems[ds]._own!==fid)continue;f={id:e.id,name:'Fleet',faction:fid,ships:[],status:'docked',dock:{sys:ds,loc:'sys'},pos:null,route:null,patrol:null,showArea:true};S.fleets.push(f);}
   if(typeof e.name==='string'&&e.name.trim())f.name=e.name.slice(0,60);f.ships=cleanShips(e.ships,fc,true);}
- for(const d of pk.deleted||[]){if(d&&d.ts>wts)S.fleets=S.fleets.filter(f=>!(f.id===d.id&&f.faction===fid));}}
+ for(const d of pk.deleted||[]){if(d&&d.ts>Math.max(th,ad[d.id]||0))S.fleets=S.fleets.filter(f=>!(f.id===d.id&&f.faction===fid));}}
 /* ---- pull / push ---- */
-const buildMeta=()=>({own:S.systems.map(s=>s._own||0),adj:D.adj.map(a=>a.map(e=>e.j)),fleets:(S.fleets||[]).map(f=>({id:f.id,f:f.faction,st:f.status,sys:f.dock?f.dock.sys:null})),types:shipTypes().map(t=>t[0]),factions:S.factions.map(f=>f.id)});
-async function netPull(){const c=NET.cfg;const o=await api(c,'GET','');c.k=o.role;c.f=o.fid;NET.quiet=true;try{const keepShow=S&&S.show,v={x:V.x,y:V.y,k:V.k};
+const buildMeta=()=>({own:S.systems.map(s=>s._own||0),adj:D.adj.map(a=>a.map(e=>e.j)),fleets:(S.fleets||[]).map(f=>({id:f.id,f:f.faction,st:f.status,sys:f.dock?f.dock.sys:null})),types:shipTypes().map(t=>t[0]),factions:S.factions.map(f=>f.id),applied:NET.applied||{}});
+/* what this device believes the server already holds, as short hashes — only differences are ever sent */
+function snapLocal(){NET.snap={sys:{},fleets:{},cls:0};if(!netLocked())return saveSnap();const fid=NET.cfg.f;
+ S.systems.forEach((s,i)=>{if(s._own===fid)NET.snap.sys[i]=hs(cmpE(sysEntry(s)));});(S.fleets||[]).filter(f=>f.faction===fid).forEach(f=>{NET.snap.fleets[f.id]=hs(cmpE(fleetEntry(f)));});
+ NET.snap.cls=hs(JSON.stringify((factionById(fid)||{}).classes||[]));NET.delSent=(NET.del||new Set()).size;saveSnap();}
+function saveSnap(){try{localStorage.setItem('galaxyforge.netsnap',JSON.stringify({g:NET.cfg&&NET.cfg.g,snap:NET.snap,delSent:NET.delSent}));}catch(e){}}
+function loadSnap(){try{const o=JSON.parse(localStorage.getItem('galaxyforge.netsnap')||'null');if(o&&NET.cfg&&o.g===NET.cfg.g){NET.snap=o.snap;NET.delSent=o.delSent||0;return true;}}catch(e){}return false;}
+async function netPull(depth){const c=NET.cfg;const e0=NET.editN||0;if(netLocked()&&NET.dirty)await netPushFaction();
+ const o=await api(c,'GET','');
+ if((NET.editN||0)!==e0){if(c.k==='f'&&!(depth>1)){await netPushFaction();return netPull((depth||0)+1);}throw new Error('You changed something while syncing — your change is kept; sync again in a moment');}
+ c.k=o.role;c.f=o.fid;NET.quiet=true;try{const keepShow=S&&S.show,v={x:V.x,y:V.y,k:V.k};
   if(!loadProject(typeof o.world==='string'?o.world:JSON.stringify(o.world),true))throw new Error('The galaxy could not be loaded');
   if(keepShow)S.show=Object.assign(S.show,keepShow);V.x=v.x;V.y=v.y;V.k=v.k;
   NET.rev=o.rev;NET.wts=o.ts;NET.pk=o.pk||{};NET.del=new Set(((NET.pk[o.fid]||{}).deleted||[]).map(d=>d.id));NET.issued=o.issued||[];
-  for(const[fid,pk]of Object.entries(NET.pk))mergePkg(+fid,pk,NET.wts);
-  recomputeOwnership();NET.reqs=(o.reqs||[]).sort((a,b)=>b.ts-a.ts);NET.decs=o.decs||{};NET.dirty=false;NET.last=Date.now();SEL=null;}finally{NET.quiet=false;}
- saveNetCfg();libTouchOnline();netApplyRole();}
+  const am=o.meta&&o.meta.applied;NET.applied=am?JSON.parse(JSON.stringify(am)):{};
+  for(const[fid,pk]of Object.entries(NET.pk)){if(!am)NET.applied[fid]=Object.assign(NET.applied[fid]||{},{th:o.ts});mergePkg(+fid,pk,NET.applied[fid]);NET.applied[fid]=bake(NET.applied[fid],pk);}
+  recomputeOwnership();snapLocal();NET.reqs=(o.reqs||[]).sort((a,b)=>b.ts-a.ts);NET.decs=o.decs||{};NET.dirty=false;try{localStorage.removeItem('galaxyforge.netdirty');}catch(e){}NET.last=Date.now();SEL=null;saveNetCfg();libTouchOnline();netApplyRole();}finally{NET.quiet=false;}}
 async function netPushWorld(){const c=NET.cfg;if(!c||c.k!=='c')throw new Error('Only a celestial key can publish the galaxy');
- const r=await api(c,'PUT','/world',{baseRev:NET.rev,meta:buildMeta(),world:JSON.parse(serialize())});NET.rev=r.rev;NET.wts=r.ts;NET.dirty=false;NET.last=Date.now();}
-async function netPushFaction(){const c=NET.cfg;if(!netLocked())return;const fid=c.f,fc=factionById(fid);const pk={sys:{},fleets:[],classes:(fc&&fc.classes)||[],deleted:[...(NET.del||[])]};
- S.systems.forEach((s,i)=>{if(s._own!==fid)return;const e={name:s.name};if(s.d)e.d=s.d;pk.sys[i]=e;});
- (S.fleets||[]).filter(f=>f.faction===fid).forEach(f=>pk.fleets.push({id:f.id,name:f.name,ships:f.ships,dock:{sys:f.dock&&f.dock.sys}}));
- const r=await api(c,'PUT','/faction',pk);NET.pk[fid]=r.pk;NET.dirty=false;NET.last=Date.now();if(r.dropped)toast(r.dropped+' change(s) were refused by the server',4500);}
-function netMarkDirty(){if(!NET.cfg||NET.quiet)return;NET.dirty=true;if(netLocked()){clearTimeout(NET.pushT);NET.pushT=setTimeout(()=>{if(!NET.busy)netRun('Saving your changes',netPushFaction);},6000);}}
+ const r=await api(c,'PUT','/world',{baseRev:NET.rev,meta:buildMeta(),world:JSON.parse(serialize())});NET.rev=r.rev;NET.wts=r.ts;NET.dirty=false;try{localStorage.removeItem('galaxyforge.netdirty');}catch(e){}NET.last=Date.now();}
+function buildDelta(){const c=NET.cfg,fid=c.f,fc=factionById(fid),sn=NET.snap||{sys:{},fleets:{},cls:0};const pk={sys:{},fleets:[],deleted:[...(NET.del||[])]},sent={sys:{},fleets:{}};let n=0;
+ S.systems.forEach((s,i)=>{if(s._own!==fid)return;const e=sysEntry(s),h=hs(cmpE(e));if(h!==sn.sys[i]){pk.sys[i]=e;sent.sys[i]=h;n++;}});
+ (S.fleets||[]).filter(f=>f.faction===fid).forEach(f=>{const e=fleetEntry(f),h=hs(cmpE(e));if(h!==sn.fleets[f.id]){pk.fleets.push(e);sent.fleets[f.id]=h;n++;}});
+ const cl=(fc&&fc.classes)||[],ch=hs(JSON.stringify(cl));if(ch!==sn.cls){pk.classes=cl;sent.cls=ch;n++;}
+ return{pk,sent,n};}
+async function netPushFaction(){const c=NET.cfg;if(!netLocked())return;const{pk,sent,n}=buildDelta();const delNew=(NET.del||new Set()).size!==(NET.delSent||0);
+ if(!n&&!delNew){NET.dirty=false;try{localStorage.removeItem('galaxyforge.netdirty');}catch(e){}return;}
+ const r=await api(c,'PUT','/faction',pk);NET.pk[c.f]=r.pk;NET.snap=NET.snap||{sys:{},fleets:{},cls:0};Object.assign(NET.snap.sys,sent.sys);Object.assign(NET.snap.fleets,sent.fleets);if(sent.cls!==undefined)NET.snap.cls=sent.cls;NET.delSent=pk.deleted.length;saveSnap();
+ if(!NET.editedSince)NET.dirty=false;NET.last=Date.now();if(NET.dirty===false){try{localStorage.removeItem('galaxyforge.netdirty');}catch(e){}}if(r.dropped)toast(r.dropped+' change(s) were refused by the server',4500);}
+function schedulePush(ms){clearTimeout(NET.pushT);NET.pushT=setTimeout(async()=>{if(!NET.dirty||!NET.cfg||!netLocked())return;if(NET.busy){schedulePush(1500);return;}
+  NET.busy=true;NET.status='Saving your changes…';netUI();const e0=NET.editN;try{await netPushFaction();if(NET.editN!==e0){NET.dirty=true;schedulePush(800);}NET.status='';}catch(e){NET.status='⚠ '+(e.message||e)+' — will retry';console.warn(e);schedulePush(15000);}finally{NET.busy=false;netUI();}},ms);}
+function netMarkDirty(){if(!NET.cfg||NET.quiet||NET.view)return;NET.dirty=true;NET.editN=(NET.editN||0)+1;try{localStorage.setItem('galaxyforge.netdirty','1');}catch(e){}if(netLocked())schedulePush(2500);}
+/* last-chance save when the window is closed or hidden */
+function netFlush(){if(!netLocked()||!NET.dirty||NET.busy)return;try{const{pk,n}=buildDelta();if(!n)return;const c=NET.cfg;fetch(`${c.u}/g/${c.g}/faction`,{method:'PUT',keepalive:true,headers:{Authorization:'Bearer '+c.s,'Content-Type':'application/json'},body:JSON.stringify(pk)}).catch(()=>{});}catch(e){}}
+window.addEventListener('pagehide',netFlush);document.addEventListener('visibilitychange',()=>{if(document.hidden)netFlush();});
 {const _ss=saveSoon;saveSoon=function(){_ss();netMarkDirty();};}
 /* ---- requests ---- */
 async function netSendRequest(r){await api(NET.cfg,'POST','/requests',r);}
@@ -1648,8 +1675,9 @@ async function netHost(url,pw){url=url.trim().replace(/\/$/,'');if(!/^https:\/\/
 async function netJoin(str){const k=parseKey(str);NET.cfg=k;NET.rev=0;try{await netPull();}catch(e){NET.cfg=null;netApplyRole();throw e;}libTouchOnline();startNetTimer();toast(NET.cfg.k==='c'?'Joined as a celestial':'Joined as '+((factionById(NET.cfg.f)||{}).name||'a faction'));}
 function netLeave(){NET.newKey=null;NET.prev=null;if(!confirm('Disconnect from this shared galaxy? The local copy stays, but it will stop syncing.'))return;NET.cfg=null;NET.reqs=[];clearInterval(NET.timer);saveNetCfg();netApplyRole();}
 async function netMakeKey(kind,fid){const c=NET.cfg;if(NET.dirty)await netPushWorld();const r=await api(c,'POST','/keys',kind==='c'?{role:'c'}:{role:'f',fid});if(kind==='f'&&!NET.issued.includes(fid))NET.issued.push(fid);return mkKeyStr({u:c.u,g:c.g,s:r.secret});}
-function startNetTimer(){clearInterval(NET.timer);NET.timer=setInterval(()=>{if(!NET.cfg||NET.busy||document.hidden)return;if(NET.dirty)return;netRun('Syncing',netPull);},90000);}
-function netInit(){let t=null;try{t=localStorage.getItem('galaxyforge.net');}catch(e){}if(!t)return;try{NET.cfg=JSON.parse(t);}catch(e){return;}netApplyRole();startNetTimer();netRun('Syncing',netPull);}
+function startNetTimer(){clearInterval(NET.timer);NET.timer=setInterval(()=>{if(!NET.cfg||NET.busy||document.hidden)return;if(NET.dirty&&!netLocked())return;netRun('Syncing',netPull);},90000);}
+function netInit(){let t=null;try{t=localStorage.getItem('galaxyforge.net');}catch(e){}if(!t)return;try{NET.cfg=JSON.parse(t);}catch(e){return;}netApplyRole();startNetTimer();let un=false;try{un=!!localStorage.getItem('galaxyforge.netdirty');}catch(e){}
+ if(un&&NET.cfg.k==='f'&&loadSnap()){NET.dirty=true;NET.editN=1;netRun('Saving your changes',async()=>{await netPushFaction();await netPull();});}else netRun('Syncing',netPull);}
 /* ---- UI ---- */
 const lnk=(txt,fn,title)=>h('a',{href:'#',title:title||'Show on the map',style:'color:#7fd0ff;text-decoration:underline dotted;cursor:pointer',onclick:e=>{e.preventDefault();e.stopPropagation();fn();}},txt);
 const goSys=i=>{const s=S.systems[i];if(!s)return;select('system',i);flyTo(s.x,s.y,2.2);if(window.__MOBILE)closeSheet();};

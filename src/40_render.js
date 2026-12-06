@@ -222,4 +222,4 @@ function render(c,vw,vh,view,pr,opt){opt=opt||{};const O=Object.assign({},S.opt,
 }
 const s2w=(sx,sy)=>[(sx-cssW/2)/V.k+V.x,(sy-cssH/2)/V.k+V.y];
 const w2s=(x,y)=>[(x-V.x)*V.k+cssW/2,(y-V.y)*V.k+cssH/2];
-let needDraw=false;function draw(){if(needDraw)return;needDraw=true;requestAnimationFrame(()=>{needDraw=false;if(S){render(ctx,cssW,cssH,V,dpr,{});saveSoon();}});}
+let needDraw=false;function draw(){if(needDraw)return;needDraw=true;requestAnimationFrame(()=>{needDraw=false;if(S){render(ctx,cssW,cssH,V,dpr,{});NET.view=1;saveSoon();NET.view=0;}});}

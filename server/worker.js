@@ -42,16 +42,18 @@ export default{async fetch(req,env){
  if(p[2]==='faction'&&req.method==='PUT'){ // a faction saves what it owns
   if(who.role!=='f')return ERR('Faction key required',403);const txt=await req.text();if(txt.length>MAX_PKG)return ERR('Too large',413);const b=JSON.parse(txt),w=await W(),M=w.meta,now=Date.now();
   const types=new Set(M.types),old=await gj(kv,`g:${gid}:pk:${fid}`)||{sys:{},fleets:[]};const cmp=e=>{const x={...e};delete x.ts;return JSON.stringify(x);};let dropped=0;
-  const classes=(Array.isArray(b.classes)?b.classes:[]).filter(x=>x&&typeof x.name==='string'&&x.name.trim()&&types.has(x.type)).slice(0,60).map(x=>({name:str(x.name,40),type:x.type,note:str(x.note,200)}));
-  const pk={fid,sys:{},fleets:[],classes,cts:JSON.stringify(old.classes||[])===JSON.stringify(classes)?(old.cts||0):now};const cn=new Set(classes.map(c=>c.name));
+  const hasCls=Array.isArray(b.classes);let classes=old.classes||[],cts=old.cts||0;
+  if(hasCls){classes=b.classes.filter(x=>x&&typeof x.name==='string'&&x.name.trim()&&types.has(x.type)).slice(0,60).map(x=>({name:str(x.name,40),type:x.type,note:str(x.note,200)}));if(JSON.stringify(old.classes||[])!==JSON.stringify(classes))cts=now;}
+  /* delta merge: start from what is stored, so edits by other holders of this key are never wiped */
+  const pk={fid,sys:{...(old.sys||{})},fleets:[...(old.fleets||[])],classes,cts};const cn=new Set(classes.map(c=>c.name));
   for(const[i,e]of Object.entries(b.sys||{})){if(M.own[+i]!==fid||!e){dropped++;continue;}const n={name:str(e.name,60)||'System'};
-   if(e.d&&typeof e.d==='object'&&Array.isArray(e.d.stars)&&Array.isArray(e.d.planets)&&JSON.stringify(e.d).length<400000)n.d=e.d;const o=old.sys[i];n.ts=o&&cmp(o)===cmp(n)?o.ts:now;pk.sys[i]=n;}
+   if(e.d&&typeof e.d==='object'&&Array.isArray(e.d.stars)&&Array.isArray(e.d.planets)&&JSON.stringify(e.d).length<400000)n.d=e.d;const o=(old.sys||{})[i];n.ts=o&&cmp(o)===cmp(n)?o.ts:now;pk.sys[i]=n;}
   const mine=new Set(M.fleets.filter(f=>f.f===fid).map(f=>f.id));
   const known=id=>mine.has(id)||(old.fleets||[]).some(f=>f.id===id)||Math.floor(id/1e6)===fid;const dels=new Map((old.deleted||[]).map(d=>[d.id,d.ts]));
   for(const id of Array.isArray(b.deleted)?b.deleted:[])if(Number.isInteger(id)&&known(id)&&!dels.has(id))dels.set(id,now);
-  pk.deleted=[...dels].slice(-300).map(([id,ts])=>({id,ts}));
+  pk.deleted=[...dels].slice(-300).map(([id,ts])=>({id,ts}));pk.fleets=pk.fleets.filter(f=>!dels.has(f.id));
   for(const e of b.fleets||[]){if(!e||dels.has(e.id))continue;const ok=mine.has(e.id)||(Math.floor(e.id/1e6)===fid&&e.dock&&M.own[e.dock.sys]===fid);if(!ok){dropped++;continue;}
-   const n={id:e.id,name:str(e.name,60)||'Fleet',ships:cleanShips(e.ships,types,cn),dock:{sys:e.dock&&e.dock.sys}};const o=(old.fleets||[]).find(q=>q.id===e.id);n.ts=o&&cmp(o)===cmp(n)?o.ts:now;pk.fleets.push(n);}
+   const n={id:e.id,name:str(e.name,60)||'Fleet',ships:cleanShips(e.ships,types,cn),dock:{sys:e.dock&&e.dock.sys}};const o=(old.fleets||[]).find(q=>q.id===e.id);n.ts=o&&cmp(o)===cmp(n)?o.ts:now;const k=pk.fleets.findIndex(q=>q.id===n.id);if(k>=0)pk.fleets[k]=n;else pk.fleets.push(n);}
   await pj(kv,`g:${gid}:pk:${fid}`,pk);return J({ok:true,dropped,pk});}
  if(p[2]==='requests'&&req.method==='POST'){ // a faction asks the celestials
   if(who.role!=='f')return ERR('Faction key required',403);const b=await req.json(),w=await W(),M=w.meta;const pk=await gj(kv,`g:${gid}:pk:${fid}`)||{fleets:[]};
