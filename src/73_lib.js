@@ -30,17 +30,16 @@ function libDelete(kind,id){const L=LIB.idx[kind],i=L.findIndex(q=>q.id===id);if
  if(!confirm(kind==='local'?`Delete “${e.name}” from this device? This can’t be undone.`:`Remove “${e.name}” from your list? You can rejoin later with the key.`))return;
  L.splice(i,1);if(kind==='local')try{localStorage.removeItem(libKey(id));}catch(er){}
  if(LIB.idx.cur&&LIB.idx.cur.id===id){LIB.idx.cur=null;if(kind==='online'&&NET.cfg){netDisconnectQuiet();netApplyRole();}}libSaveIdx();renderPanel();}
-function libRename(kind,id){const e=LIB.idx[kind].find(q=>q.id===id);if(!e)return;const n=prompt('Galaxy name',e.name);if(!n||!n.trim())return;e.name=n.trim().slice(0,60);
- if(LIB.idx.cur&&LIB.idx.cur.id===id&&kind==='local'){S.name=e.name;draw();saveSoon();}libSaveIdx();renderPanel();}
+function libRename(kind,id,name){const e=LIB.idx[kind].find(q=>q.id===id);if(!e||!name.trim())return;e.name=name.trim().slice(0,60);if(LIB.idx.cur&&LIB.idx.cur.id===id&&kind==='local'){S.name=e.name;draw();saveSoon();}libSaveIdx();}
 function libExport(id){const t=localStorage.getItem(libKey(id));const e=LIB.idx.local.find(q=>q.id===id);if(t&&e)saveBlob(new Blob([t],{type:'application/json'}),slug(e.name)+'.galaxy.json',false);}
 function libInit(){if(window.__MOBILE){LIB.ready=true;return;}if(!LIB.idx.cur||(LIB.idx.cur.kind==='local'&&!libCurLocal())){if(!NET.cfg)libNewEntry();}LIB.ready=true;if(TAB==='gal')renderPanel();}
 const roleBadge=e=>e.role==='c'?'✦ Celestial':'⚑ '+(e.fname||'Faction');
 function tabGal(){const out=[];const cur=LIB.idx.cur;const mob=!!window.__MOBILE;
  const row=(kind,e)=>{const isCur=cur&&cur.kind===kind&&cur.id===e.id;
   return h('div',{class:'item'+(isCur?' sel':''),style:'display:block'},
-   h('div',{class:'row'},h('b',{style:'flex:1'},e.name),isCur?h('span',{class:'meta',style:'color:#4cc2ff'},'● open'):null),
+   h('div',{class:'row'},h('input',{type:'text',value:e.name,title:'Click to rename',style:'font-weight:700;background:transparent;border-color:transparent',onchange:ev=>libRename(kind,e.id,ev.target.value)}),isCur?h('span',{class:'meta',style:'color:#4cc2ff'},'● open'):null),
    h('div',{class:'note'},`${e.n||'?'} systems · ${ago(e.ts)}${kind==='online'?' · '+roleBadge(e)+' · '+(e.cfg.u||'').replace('https://',''):''}`),
-   h('div',{class:'btns'},isCur?null:btn('Open',()=>kind==='local'?libOpenLocal(e.id):netRun('Opening',()=>libOpenOnline(e.id)),'sm pri'),btn('Rename',()=>libRename(kind,e.id),'sm'),
+   h('div',{class:'btns'},isCur?null:btn('Open',()=>kind==='local'?libOpenLocal(e.id):netRun('Opening',()=>libOpenOnline(e.id)),'sm pri'),
     kind==='local'?btn('⭳ File',()=>libExport(e.id),'sm'):null,btn(kind==='local'?'Delete':'Remove',()=>libDelete(kind,e.id),'sm dng')));};
  if(!mob)out.push(sec('My galaxies (on this device)',h('div',{class:'btns'},btn('✦ New galaxy',libNewGalaxy,'sm pri'),btn('💾 Save a copy',libSaveAs,'sm'),btn('📂 Import file',libImportFile,'sm')),
   ...(LIB.idx.local.length?LIB.idx.local.map(e=>row('local',e)):[h('div',{class:'note'},'Nothing saved yet. Your current galaxy is saved automatically.')]),
